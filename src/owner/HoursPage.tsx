@@ -7,6 +7,7 @@ import { useNow } from '../lib/useNow'
 import { dateIn, isDateString } from '../scheduling/time'
 import type { Weekday, WorkingHours } from '../scheduling/types'
 import { validateWorkingHours, type WorkingHoursErrors } from '../scheduling/workingHours'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useOwnerBusiness } from './ownerContext'
 
 const WEEKDAY_NAMES = [
@@ -61,6 +62,7 @@ function toWorkingHours(rows: DayRow[]): WorkingHours[] {
 }
 
 export function HoursPage() {
+  useDocumentTitle('Horários')
   const api = useApi()
   const schedule = useAsync(() => api.getOwnerSchedule(), [api])
 

@@ -14,6 +14,7 @@ import {
 } from '../scheduling/time'
 import type { DateString } from '../scheduling/types'
 import { BookingCard } from './BookingCard'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useOwnerBusiness } from './ownerContext'
 
 type View = 'day' | 'week'
@@ -23,6 +24,7 @@ type View = 'day' | 'week'
  * (?dia=2026-12-15&vista=semana), so the back button and shared links work.
  */
 export function AgendaPage() {
+  useDocumentTitle('Agenda')
   const api = useApi()
   const business = useOwnerBusiness()
   const now = useNow()

@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router'
 import { useApi } from '../data/apiContext'
 import { formatDuration, formatLongDate, formatPrice } from '../lib/format'
+import { buildIcs } from '../lib/ics'
 import { useAsync } from '../lib/useAsync'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useNow } from '../lib/useNow'
 import { dateIn, formatTimeIn } from '../scheduling/time'
 
@@ -22,6 +24,17 @@ export function BookingDetailsPage() {
   const [isConfirmingCancel, setIsConfirmingCancel] = useState(false)
   const [isCancelling, setIsCancelling] = useState(false)
   const [cancelError, setCancelError] = useState<string | null>(null)
+  useDocumentTitle(
+    booking.status !== 'success'
+      ? null
+      : !booking.data
+        ? 'Agendamento não encontrado'
+        : booking.data.status === 'cancelled'
+          ? 'Agendamento cancelado'
+          : justBooked
+            ? 'Agendamento confirmado'
+            : 'Seu agendamento',
+  )
 
   if (booking.status === 'loading') return <p className="page-status">Carregando…</p>
   if (booking.status === 'error') {
@@ -57,6 +70,23 @@ export function BookingDetailsPage() {
     } finally {
       setIsCancelling(false)
     }
+  }
+
+  function addToCalendar() {
+    const ics = buildIcs({
+      uid: `${token}@agendamento`,
+      title: `${service.name}, ${business.name}`,
+      start,
+      end,
+      location: business.address,
+      description: `Para cancelar: ${window.location.href}`,
+    })
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'agendamento.ics'
+    link.click()
+    URL.revokeObjectURL(url)
   }
 
   const title = isCancelled
@@ -103,6 +133,16 @@ export function BookingDetailsPage() {
           Guarde o endereço desta página. É por ele que você pode cancelar o agendamento
           depois.
         </p>
+      )}
+
+      {!isCancelled && !hasStarted && (
+        <button
+          type="button"
+          className="primary-button details__calendar"
+          onClick={addToCalendar}
+        >
+          Adicionar à minha agenda
+        </button>
       )}
 
       {!isCancelled && !hasStarted && (

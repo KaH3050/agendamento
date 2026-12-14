@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useApi } from '../data/apiContext'
 import { DEMO_LOGIN } from '../data/mockApi'
 import { WrongCredentialsError } from '../data/types'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useAuth } from './authContext'
 
 /** Only same-site paths inside the panel, so a crafted link cannot send people elsewhere. */
@@ -11,6 +12,7 @@ function safeRedirect(from: unknown): string {
 }
 
 export function LoginPage() {
+  useDocumentTitle('Entrar no painel')
   const api = useApi()
   const auth = useAuth()
   const navigate = useNavigate()
@@ -55,8 +57,9 @@ export function LoginPage() {
     <div className="login">
       <p className="demo-note">Demonstração com dados fictícios</p>
       <h1>Entrar no painel</h1>
+      <p className="login__lead">Onde o dono vê a agenda e ajusta serviços e horários.</p>
 
-      <form className="customer-form" onSubmit={handleSubmit} noValidate>
+      <form className="customer-form login__sheet" onSubmit={handleSubmit} noValidate>
         <div className="field">
           <label htmlFor="login-email">E-mail</label>
           <input
@@ -99,6 +102,10 @@ export function LoginPage() {
           Preencher com a conta de demonstração
         </button>
       </div>
+
+      <p className="login__back">
+        <Link to="/">Ver a página de agendamento</Link>
+      </p>
     </div>
   )
 }

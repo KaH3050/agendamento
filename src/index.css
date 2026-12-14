@@ -39,7 +39,9 @@ p {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -95,8 +97,52 @@ a {
   letter-spacing: -0.03em;
 }
 
-.booking__address {
+/* The business details sit under the name like the letterhead of the book. */
+.letterhead {
+  display: grid;
+  gap: 1rem 3rem;
+  margin: 0.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 2px solid var(--text);
+}
+
+@media (min-width: 48rem) {
+  .letterhead {
+    grid-template-columns: minmax(12rem, 18rem) 1fr;
+  }
+}
+
+.letterhead dt {
+  margin-bottom: 0.25rem;
   color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.letterhead dd {
+  margin: 0;
+}
+
+.letterhead__hours {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.letterhead__hours li {
+  display: grid;
+}
+
+@media (min-width: 30rem) {
+  .letterhead__hours li {
+    grid-template-columns: 8rem 1fr;
+    gap: 0.75rem;
+  }
+}
+
+.letterhead__hours li span:first-child {
+  font-weight: 600;
 }
 
 .booking__columns,
@@ -340,9 +386,17 @@ fieldset {
   color: var(--muted);
 }
 
+/* Text sits on the ruled lines, like handwriting in the book. */
 .agenda-placeholder p {
-  max-width: 22rem;
   line-height: 3rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.agenda-placeholder__title {
+  color: var(--text);
+  font-weight: 600;
 }
 
 @media (min-width: 60rem) {
@@ -520,6 +574,10 @@ button:disabled {
   display: grid;
   gap: 1.25rem;
   max-width: 36rem;
+}
+
+.details__calendar {
+  justify-self: start;
 }
 
 .details[data-status='cancelled'] .summary dd {
@@ -796,6 +854,30 @@ button:disabled {
   padding: 0 1rem;
 }
 
+/* With room to spare, the buttons move to the right of the details. */
+@media (min-width: 48rem) {
+  .entry__body {
+    grid-template-columns: 1fr auto;
+    column-gap: 1.5rem;
+  }
+
+  .entry__body > p {
+    grid-column: 1;
+  }
+
+  .entry__body > .actions {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    margin-top: 0;
+  }
+
+  .entry .confirm,
+  .entry .reschedule {
+    grid-column: 1 / -1;
+  }
+}
+
 .entry[data-status='cancelled'] .entry__time,
 .entry[data-status='cancelled'] .entry__customer {
   color: var(--faint);
@@ -965,18 +1047,25 @@ button:disabled {
   list-style: none;
 }
 
+/* One sheet with a ruled line per service, like the agenda. */
 .service-list {
-  gap: 0.75rem;
+  padding: 0 1.25rem;
+  background: var(--paper);
+  border-radius: var(--radius-panel);
 }
 
 .service-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 1rem 1.25rem;
-  background: var(--paper);
-  border-radius: var(--radius-panel);
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.service-row:last-child {
+  border-bottom: 0;
 }
 
 .service-row__name {
@@ -1030,6 +1119,23 @@ button:disabled {
   font-weight: 750;
   line-height: 1.1;
   letter-spacing: -0.03em;
+}
+
+.login__lead {
+  margin-top: -0.75rem;
+  color: var(--muted);
+}
+
+/* The form is a sheet of the book: paper, with the heavy rule on top. */
+.login__sheet {
+  padding: 1.5rem;
+  border-top: 2px solid var(--text);
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  background: var(--paper);
+}
+
+.login__back {
+  font-size: 0.9375rem;
 }
 
 .demo-box {

@@ -3,12 +3,14 @@ import { useApi } from '../data/apiContext'
 import type { Service, ServiceInput } from '../data/types'
 import { formatDuration, formatPrice } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { ServiceForm } from './ServiceForm'
 
 /** Which form is open: none, the "new service" form, or editing one service. */
 type Editing = null | 'new' | string
 
 export function ServicesPage() {
+  useDocumentTitle('Serviços')
   const api = useApi()
   const services = useAsync(() => api.listAllServices(), [api])
   const [editing, setEditing] = useState<Editing>(null)

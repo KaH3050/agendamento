@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { useApi } from '../data/apiContext'
+import { summarizeHours } from '../scheduling/hoursSummary'
+import { useDocumentTitle } from '../lib/useDocumentTitle'
 import {
   SlotUnavailableError,
   type Business,
@@ -59,6 +61,7 @@ interface BookingFlowProps {
 }
 
 function BookingFlow({ business, services, schedule }: BookingFlowProps) {
+  useDocumentTitle(`Agendar em ${business.name}`)
   const api = useApi()
   const navigate = useNavigate()
   const formSectionRef = useRef<HTMLElement>(null)
@@ -199,13 +202,33 @@ function BookingFlow({ business, services, schedule }: BookingFlowProps) {
   }
 
   const dateLabel = date ? formatLongDate(date) : ''
+  const hours = summarizeHours(schedule.workingHours)
 
   return (
     <div className="booking">
       <header className="booking__header">
         <p className="demo-note">Demonstração com dados fictícios</p>
         <h1>{business.name}</h1>
-        <p className="booking__address">{business.address}</p>
+        <dl className="letterhead">
+          <div>
+            <dt>Endereço</dt>
+            <dd>{business.address}</dd>
+          </div>
+          {hours.length > 0 && (
+            <div>
+              <dt>Horário</dt>
+              <dd>
+                <ul className="letterhead__hours">
+                  {hours.map((line) => (
+                    <li key={line.days}>
+                      <span>{line.days}</span> <span>{line.hours}</span>
+                    </li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+          )}
+        </dl>
       </header>
 
       <div className="booking__columns">
@@ -251,10 +274,11 @@ function BookingFlow({ business, services, schedule }: BookingFlowProps) {
           {!(service && date) && (
             // Only shown on wide screens, where this column would otherwise start empty.
             <div className="agenda-placeholder">
+              <p className="agenda-placeholder__title">Horários livres</p>
               <p>
                 {service
-                  ? 'Escolha um dia no calendário para ver os horários livres.'
-                  : 'Escolha um serviço para ver os dias e horários livres.'}
+                  ? 'Escolha um dia no calendário.'
+                  : 'Escolha um serviço primeiro.'}
               </p>
             </div>
           )}
