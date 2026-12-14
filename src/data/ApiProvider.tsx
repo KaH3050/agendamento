@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { ApiContext } from './apiContext'
-import type { BookingApi } from './types'
+import type { Api } from './types'
 
-export function ApiProvider({ api, children }: { api: BookingApi; children: ReactNode }) {
+export function ApiProvider({ api, children }: { api: Api; children: ReactNode }) {
   return <ApiContext value={api}>{children}</ApiContext>
 }

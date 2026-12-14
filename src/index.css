@@ -566,3 +566,627 @@ button:disabled {
     transition: none !important;
   }
 }
+
+/* ---------- Owner panel ---------- */
+.owner {
+  display: grid;
+  gap: 2rem;
+}
+
+.owner__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.owner__business {
+  font-size: 1.5rem;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.owner__links {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* Tabs drawn as the index tabs of a paper agenda. */
+.owner__nav {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 2px solid var(--text);
+  overflow-x: auto;
+}
+
+.owner__nav a {
+  padding: 0.625rem 1rem;
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.owner__nav a[aria-current='page'] {
+  background: var(--text);
+  color: var(--paper);
+}
+
+.owner-page,
+.agenda-page {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.owner-page__intro {
+  max-width: 40rem;
+  color: var(--muted);
+}
+
+.status-message:empty {
+  display: none;
+}
+
+.status-message {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.toolbar__title {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.toolbar__title::first-letter {
+  text-transform: uppercase;
+}
+
+.toolbar__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 0.25rem;
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.segmented button {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: calc(var(--radius-control) - 0.125rem);
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--paper);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.secondary-button--small {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+}
+
+.secondary-button:disabled {
+  color: var(--faint);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* ---------- Agenda entries ---------- */
+
+.day-block {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.day-block__count {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.entries {
+  margin: 0;
+  padding: 0 1rem;
+  list-style: none;
+  background: var(--paper);
+  border-radius: var(--radius-panel);
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.entry:last-child {
+  border-bottom: 0;
+}
+
+.entry__time {
+  display: grid;
+  align-content: start;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.entry__end {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.entry__body {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.entry__customer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 650;
+}
+
+.entry__service {
+  color: var(--muted);
+}
+
+.entry__contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.entry .actions,
+.entry .confirm,
+.entry .reschedule {
+  margin-top: 0.75rem;
+}
+
+.entry .actions button {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+}
+
+.entry[data-status='cancelled'] .entry__time,
+.entry[data-status='cancelled'] .entry__customer {
+  color: var(--faint);
+}
+
+.entry[data-status='cancelled'] .entry__time span:first-child {
+  text-decoration: line-through;
+}
+
+.tag {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--desk);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.confirm {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.reschedule {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: var(--radius-panel);
+  background: var(--desk);
+}
+
+.reschedule .agenda {
+  padding-inline: 0.75rem;
+}
+
+/* ---------- Forms in the panel ---------- */
+.panel-form {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background: var(--paper);
+  border-radius: var(--radius-panel);
+}
+
+.panel-form__title {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+}
+
+.field-row--end {
+  align-items: end;
+}
+
+@media (min-width: 40rem) {
+  .field-row--end {
+    grid-template-columns: 12rem 1fr auto;
+  }
+}
+
+.field select,
+.field input[type='date'],
+.time-input input {
+  height: 3rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--faint);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.checkbox input {
+  width: 1.125rem;
+  height: 1.125rem;
+  margin: 0;
+  accent-color: var(--ink);
+}
+
+.week-hours {
+  display: grid;
+}
+
+.day-hours {
+  display: grid;
+  grid-template-columns: 11rem 1fr;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  min-height: 4rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.day-hours:last-child {
+  border-bottom: 0;
+}
+
+.day-hours__name {
+  font-weight: 600;
+}
+
+.day-hours[data-open='false'] .day-hours__name {
+  color: var(--muted);
+}
+
+.day-hours__times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.day-hours__closed {
+  color: var(--faint);
+}
+
+.day-hours__error {
+  grid-column: 2;
+}
+
+.day-hours[aria-invalid='true'] .time-input input {
+  border-color: var(--danger);
+}
+
+.time-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--muted);
+}
+
+.time-input input {
+  height: 2.75rem;
+  color: var(--text);
+}
+
+@media (max-width: 40rem) {
+  .day-hours {
+    grid-template-columns: 1fr;
+  }
+
+  .day-hours__error {
+    grid-column: 1;
+  }
+
+  .entry {
+    grid-template-columns: 3.75rem 1fr;
+  }
+}
+
+/* ---------- Services and blocked dates ---------- */
+.service-list,
+.blocked-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.service-list {
+  gap: 0.75rem;
+}
+
+.service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: var(--paper);
+  border-radius: var(--radius-panel);
+}
+
+.service-row__name {
+  font-weight: 650;
+}
+
+.service-row__meta {
+  color: var(--muted);
+}
+
+.service-row[data-active='false'] .service-row__name {
+  color: var(--muted);
+}
+
+.blocked-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.blocked-list li:last-child {
+  border-bottom: 0;
+}
+
+.blocked-list__date {
+  display: block;
+  font-weight: 600;
+}
+
+.blocked-list__date::first-letter {
+  text-transform: uppercase;
+}
+
+.blocked-list__reason {
+  color: var(--muted);
+}
+
+/* ---------- Login ---------- */
+.login {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 26rem;
+  margin: 2rem auto 0;
+}
+
+.login h1 {
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.demo-box {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px dashed var(--faint);
+  border-radius: var(--radius-panel);
+  color: var(--muted);
+}
+
+.demo-box button {
+  justify-self: start;
+}
+
+/* ---------- Week overview ---------- */
+.week {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 60rem) {
+  .week {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+}
+
+.week-day {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-height: 6rem;
+  padding: 0.75rem;
+  background: var(--paper);
+  border-radius: var(--radius-panel);
+}
+
+.week-day__title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--text);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.week-day[data-today] .week-day__title {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.week-day__weekday {
+  font-weight: 600;
+}
+
+.week-day__date {
+  font-size: 1.5rem;
+  font-weight: 750;
+  line-height: 1;
+}
+
+@media (hover: hover) {
+  .week-day__title:hover .week-day__weekday {
+    text-decoration: underline;
+  }
+}
+
+.week-day__empty {
+  color: var(--faint);
+}
+
+.week-day__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-day__list li {
+  display: grid;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+
+.week-day__list li:last-child {
+  border-bottom: 0;
+}
+
+.week-day__time {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.week-day__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-day__service {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.week-day__list li[data-status='cancelled'] {
+  color: var(--faint);
+}
+
+.week-day__list li[data-status='cancelled'] .week-day__time {
+  color: var(--faint);
+  text-decoration: line-through;
+}
+
+/* Opening hours: "Abre/Fecha" and the break each stay together as a pair. */
+.time-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.day-hours__times {
+  gap: 0.75rem 2rem;
+}
+
+@media (max-width: 40rem) {
+  .day-hours__times {
+    display: grid;
+  }
+
+  /* The two time fields of a pair share one row. */
+  .day-hours__times > .time-pair:first-child,
+  .time-pair .time-pair {
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+
+  .time-input {
+    display: grid;
+    flex: 1 1 0;
+    gap: 0.25rem;
+    min-width: 0;
+    font-size: 0.875rem;
+  }
+
+  .time-input input {
+    width: 100%;
+  }
+
+  .day-hours__break {
+    flex-basis: 100%;
+  }
+}

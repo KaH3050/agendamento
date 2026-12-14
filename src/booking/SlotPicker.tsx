@@ -5,6 +5,8 @@ interface SlotPickerProps {
   dateLabel: string
   selectedStart: number | null
   onSelect: (start: number) => void
+  /** Radio group name. Needs to be unique when two pickers share a page. */
+  name?: string
 }
 
 /** Free times drawn as the ruled lines of a paper appointment book. */
@@ -13,6 +15,7 @@ export function SlotPicker({
   dateLabel,
   selectedStart,
   onSelect,
+  name = 'slot',
 }: SlotPickerProps) {
   if (slots.length === 0) {
     return (
@@ -31,7 +34,7 @@ export function SlotPicker({
             <label key={start} className="agenda__line">
               <input
                 type="radio"
-                name="slot"
+                name={name}
                 value={slot.label}
                 checked={selectedStart === start}
                 onChange={() => onSelect(start)}

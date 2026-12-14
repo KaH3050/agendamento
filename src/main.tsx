@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router'
 import App from './App.tsx'
 import { ApiProvider } from './data/ApiProvider'
 import { createMockApi } from './data/mockApi'
+import { AuthProvider } from './owner/AuthProvider'
 import './index.css'
 
 // Fake data for now. Step 5 swaps this for the Supabase version.
@@ -14,7 +15,9 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <ApiProvider api={api}>
-        <App />
+        <AuthProvider>
+          <App />
+        </AuthProvider>
       </ApiProvider>
     </BrowserRouter>
   </StrictMode>,

@@ -1,3 +1,4 @@
+import { addDays, weekdayOf } from './time'
 import type { DateString } from './types'
 
 export interface Month {
@@ -44,4 +45,10 @@ export function monthGrid({ year, month }: Month): (DateString | null)[] {
   }
   while (cells.length % 7 !== 0) cells.push(null)
   return cells
+}
+
+/** The seven dates of the week (Sunday to Saturday) that contains a date. */
+export function weekDates(date: DateString): DateString[] {
+  const start = addDays(date, -weekdayOf(date))
+  return Array.from({ length: 7 }, (_, index) => addDays(start, index))
 }

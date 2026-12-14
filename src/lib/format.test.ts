@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatLongDate, formatMonth, formatPrice } from './format'
+import {
+  formatDateRange,
+  formatDuration,
+  formatLongDate,
+  formatMonth,
+  formatPhone,
+  formatPrice,
+  pluralize,
+} from './format'
 
 describe('formatPrice', () => {
   it('formats cents as Brazilian reais', () => {
@@ -26,5 +34,32 @@ describe('formatLongDate', () => {
 describe('formatMonth', () => {
   it('writes the month and year with a capital letter', () => {
     expect(formatMonth(2026, 12)).toBe('Dezembro de 2026')
+  })
+})
+
+describe('formatDateRange', () => {
+  it('writes the month once when both dates share it', () => {
+    expect(formatDateRange('2026-12-13', '2026-12-19')).toBe('13 a 19 de dezembro')
+  })
+
+  it('writes both months across a month boundary', () => {
+    expect(formatDateRange('2026-12-27', '2027-01-02')).toBe(
+      '27 de dezembro a 2 de janeiro',
+    )
+  })
+})
+
+describe('pluralize', () => {
+  it('picks the right form', () => {
+    expect(pluralize(1, 'agendamento', 'agendamentos')).toBe('1 agendamento')
+    expect(pluralize(0, 'agendamento', 'agendamentos')).toBe('0 agendamentos')
+  })
+})
+
+describe('formatPhone', () => {
+  it('formats mobile and landline numbers', () => {
+    expect(formatPhone('11912345678')).toBe('(11) 91234-5678')
+    expect(formatPhone('1131234567')).toBe('(11) 3123-4567')
+    expect(formatPhone('123')).toBe('123')
   })
 })

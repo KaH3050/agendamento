@@ -1,50 +1,13 @@
-import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import App from '../App'
-import { ApiProvider } from '../data/ApiProvider'
-import { createMockApi, DEMO_BUSINESS, type StoredBooking } from '../data/mockApi'
+import { screen, within } from '@testing-library/react'
+import type userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import { DEMO_BUSINESS } from '../data/mockApi'
+import { renderApp, storedBooking, freezeClock } from '../test/renderApp'
 
-// Monday 14 December 2026, 10:00 in São Paulo. The shop is closed on Mondays
-// and open Tuesday to Saturday. Only Date is faked, so timers still run.
-const NOW = new Date('2026-12-14T13:00:00Z')
+freezeClock()
 
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['Date'] })
-  vi.setSystemTime(NOW)
-})
-
-afterEach(() => {
-  vi.useRealTimers()
-})
-
-function existingBooking(start: string, end: string): StoredBooking {
-  return {
-    id: 'existing',
-    businessId: DEMO_BUSINESS.id,
-    serviceId: 'haircut',
-    start: new Date(start),
-    end: new Date(end),
-    customer: { name: 'Outra pessoa', phone: '11900000000', email: 'outra@exemplo.com' },
-    status: 'confirmed',
-    cancelToken: 'existing-token',
-  }
-}
-
-function renderApp({
-  bookings = [] as StoredBooking[],
-  path = '/barbearia-exemplo',
-} = {}) {
-  const api = createMockApi({ bookings })
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <ApiProvider api={api}>
-        <App />
-      </ApiProvider>
-    </MemoryRouter>,
-  )
-  return { api, user: userEvent.setup() }
+function existingBooking(start: string, end: string) {
+  return storedBooking({ id: 'existing', start: new Date(start), end: new Date(end) })
 }
 
 async function chooseHaircutOnTuesday(user: ReturnType<typeof userEvent.setup>) {

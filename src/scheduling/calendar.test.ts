@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { addMonths, compareMonths, monthBounds, monthGrid, monthOf } from './calendar'
+import {
+  addMonths,
+  compareMonths,
+  monthBounds,
+  monthGrid,
+  monthOf,
+  weekDates,
+} from './calendar'
 
 describe('monthOf', () => {
   it('reads the month of a date', () => {
@@ -40,5 +47,23 @@ describe('monthGrid', () => {
     expect(grid.slice(0, 3)).toEqual([null, null, '2026-12-01'])
     expect(grid).toHaveLength(35)
     expect(grid.filter(Boolean)).toHaveLength(31)
+  })
+})
+
+describe('weekDates', () => {
+  it('returns Sunday to Saturday around the date', () => {
+    expect(weekDates('2026-12-16')).toEqual([
+      '2026-12-13',
+      '2026-12-14',
+      '2026-12-15',
+      '2026-12-16',
+      '2026-12-17',
+      '2026-12-18',
+      '2026-12-19',
+    ])
+  })
+
+  it('crosses into the next year', () => {
+    expect(weekDates('2026-12-31').at(-1)).toBe('2027-01-02')
   })
 })

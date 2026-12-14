@@ -116,3 +116,14 @@ export function formatTimeIn(instant: Date, timeZone: string): TimeString {
     minute: '2-digit',
   }).format(instant)
 }
+
+/** True for a real calendar date written as YYYY-MM-DD. Useful for URL values. */
+export function isDateString(value: unknown): value is DateString {
+  if (typeof value !== 'string') return false
+  try {
+    parseDate(value)
+    return true
+  } catch {
+    return false
+  }
+}

@@ -24,9 +24,24 @@ export interface Service {
   active: boolean
 }
 
+/** What the owner fills in to add or change a service. */
+export type ServiceInput = Pick<Service, 'name' | 'durationMin' | 'priceCents' | 'active'>
+
+/** The opening hours the public page needs. Reasons for days off stay private. */
 export interface Schedule {
   workingHours: WorkingHours[]
   blockedDates: DateString[]
+}
+
+export interface BlockedDate {
+  date: DateString
+  /** Optional note for the owner, such as "Natal" or "Férias". */
+  reason: string
+}
+
+export interface OwnerSchedule {
+  workingHours: WorkingHours[]
+  blockedDates: BlockedDate[]
 }
 
 export interface Customer {
@@ -52,10 +67,24 @@ export interface BookingDetails {
   business: Pick<Business, 'name' | 'slug' | 'address' | 'timeZone'>
 }
 
+/** A booking as the owner sees it in the agenda, customer details included. */
+export interface OwnerBooking {
+  id: string
+  status: BookingStatus
+  start: Date
+  end: Date
+  customer: Customer
+  service: Pick<Service, 'id' | 'name' | 'durationMin' | 'priceCents'>
+}
+
+export interface Session {
+  userId: string
+  email: string
+}
+
 /**
- * Everything the public pages need from the back end.
- * The mock and, later, the Supabase version both implement this,
- * so the components never know which one they are talking to.
+ * Everything the public pages need from the back end. Anyone can call these,
+ * so none of them may return another customer's details.
  */
 export interface BookingApi {
   getBusinessBySlug(slug: string): Promise<Business | null>
@@ -69,6 +98,36 @@ export interface BookingApi {
   cancelBooking(token: string): Promise<void>
 }
 
+/** Signing the owner in and out. Shaped like Supabase Auth, which replaces it later. */
+export interface AuthApi {
+  getSession(): Promise<Session | null>
+  signIn(email: string, password: string): Promise<Session>
+  signOut(): Promise<void>
+  /** Calls the listener whenever the user signs in or out. Returns an unsubscribe function. */
+  onAuthChange(listener: (session: Session | null) => void): () => void
+}
+
+/**
+ * The owner's panel. Every call needs a signed-in owner and only ever touches
+ * that owner's business, which is why no business id is passed in.
+ */
+export interface OwnerApi {
+  getMyBusiness(): Promise<Business>
+  listBookings(from: Date, to: Date): Promise<OwnerBooking[]>
+  cancelBookingById(id: string): Promise<void>
+  rescheduleBooking(id: string, start: Date): Promise<void>
+  listAllServices(): Promise<Service[]>
+  createService(input: ServiceInput): Promise<Service>
+  updateService(id: string, input: ServiceInput): Promise<Service>
+  getOwnerSchedule(): Promise<OwnerSchedule>
+  saveWorkingHours(hours: WorkingHours[]): Promise<void>
+  addBlockedDate(blocked: BlockedDate): Promise<void>
+  removeBlockedDate(date: DateString): Promise<void>
+}
+
+/** The whole back end, as the app sees it. */
+export type Api = BookingApi & AuthApi & OwnerApi
+
 /** The time is no longer free: usually someone else booked it first. */
 export class SlotUnavailableError extends Error {
   constructor() {
@@ -78,9 +137,31 @@ export class SlotUnavailableError extends Error {
 }
 
 /** The request itself is wrong, for example a missing customer name. */
-export class InvalidBookingError extends Error {
+export class ValidationError extends Error {
   constructor(message: string) {
     super(message)
-    this.name = 'InvalidBookingError'
+    this.name = 'ValidationError'
+  }
+}
+
+export class WrongCredentialsError extends Error {
+  constructor() {
+    super('Wrong e-mail or password')
+    this.name = 'WrongCredentialsError'
+  }
+}
+
+/** An owner-only call was made without signing in. */
+export class NotSignedInError extends Error {
+  constructor() {
+    super('Sign in to do this')
+    this.name = 'NotSignedInError'
+  }
+}
+
+export class NotFoundError extends Error {
+  constructor(what: string) {
+    super(`${what} not found`)
+    this.name = 'NotFoundError'
   }
 }

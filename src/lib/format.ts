@@ -39,3 +39,38 @@ export function formatMonth(year: number, month: number): string {
   }).format(new Date(Date.UTC(year, month - 1, 15)))
   return label.charAt(0).toUpperCase() + label.slice(1)
 }
+
+/** "15 de dezembro" */
+export function formatDayMonth(date: DateString): string {
+  return new Intl.DateTimeFormat(LOCALE, {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+  }).format(dateAtNoonUtc(date))
+}
+
+/** "13 a 19 de dezembro", or "28 de dezembro a 3 de janeiro" across months. */
+export function formatDateRange(first: DateString, last: DateString): string {
+  const sameMonth = first.slice(0, 7) === last.slice(0, 7)
+  const start = sameMonth ? String(Number(first.slice(8))) : formatDayMonth(first)
+  return `${start} a ${formatDayMonth(last)}`
+}
+
+/** "1 agendamento", "3 agendamentos" */
+export function pluralize(count: number, singular: string, plural: string): string {
+  return `${count} ${count === 1 ? singular : plural}`
+}
+
+/** "11912345678" → "(11) 91234-5678". Anything else is shown as it is. */
+export function formatPhone(digits: string): string {
+  const match = /^(\d{2})(\d{4,5})(\d{4})$/.exec(digits)
+  return match ? `(${match[1]}) ${match[2]}-${match[3]}` : digits
+}
+
+/** "ter." → "Ter", the short weekday used in the week overview. */
+export function formatWeekday(date: DateString): string {
+  const label = new Intl.DateTimeFormat(LOCALE, { timeZone: 'UTC', weekday: 'short' })
+    .format(dateAtNoonUtc(date))
+    .replace('.', '')
+  return label.charAt(0).toUpperCase() + label.slice(1)
+}

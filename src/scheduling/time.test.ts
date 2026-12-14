@@ -3,6 +3,7 @@ import {
   addDays,
   formatMinutes,
   formatTimeIn,
+  isDateString,
   parseTime,
   dateIn,
   weekdayOf,
@@ -83,5 +84,14 @@ describe('formatTimeIn', () => {
     expect(formatTimeIn(new Date('2026-12-15T12:00:00Z'), 'America/Sao_Paulo')).toBe(
       '09:00',
     )
+  })
+})
+
+describe('isDateString', () => {
+  it('accepts only real dates', () => {
+    expect(isDateString('2026-12-15')).toBe(true)
+    expect(isDateString('2026-02-30')).toBe(false)
+    expect(isDateString('amanhã')).toBe(false)
+    expect(isDateString(null)).toBe(false)
   })
 })
