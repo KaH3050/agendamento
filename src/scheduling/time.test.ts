@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { formatMinutes, parseTime, weekdayOf, zonedTimeToUtc } from './time'
+import {
+  addDays,
+  formatMinutes,
+  formatTimeIn,
+  parseTime,
+  dateIn,
+  weekdayOf,
+  zonedTimeToUtc,
+} from './time'
 
 describe('parseTime', () => {
   it('converts HH:MM to minutes since midnight', () => {
@@ -52,5 +60,28 @@ describe('zonedTimeToUtc', () => {
   it('handles a time that crosses midnight in UTC', () => {
     const result = zonedTimeToUtc('2026-12-15', parseTime('22:30'), 'America/Sao_Paulo')
     expect(result.toISOString()).toBe('2026-12-16T01:30:00.000Z')
+  })
+})
+
+describe('addDays', () => {
+  it('moves across month and year boundaries', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(addDays('2026-03-01', -1)).toBe('2026-02-28')
+  })
+})
+
+describe('dateIn', () => {
+  it('returns the local date, which can differ from the UTC date', () => {
+    const lateEvening = new Date('2026-12-15T02:00:00Z') // 23:00 on the 14th in São Paulo
+    expect(dateIn(lateEvening, 'America/Sao_Paulo')).toBe('2026-12-14')
+    expect(dateIn(lateEvening, 'UTC')).toBe('2026-12-15')
+  })
+})
+
+describe('formatTimeIn', () => {
+  it('shows an instant on the business clock', () => {
+    expect(formatTimeIn(new Date('2026-12-15T12:00:00Z'), 'America/Sao_Paulo')).toBe(
+      '09:00',
+    )
   })
 })

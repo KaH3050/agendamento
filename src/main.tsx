@@ -1,10 +1,21 @@
+import '@fontsource-variable/schibsted-grotesk'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './index.css'
+import { BrowserRouter } from 'react-router'
 import App from './App.tsx'
+import { ApiProvider } from './data/ApiProvider'
+import { createMockApi } from './data/mockApi'
+import './index.css'
+
+// Fake data for now. Step 5 swaps this for the Supabase version.
+const api = createMockApi({ latencyMs: 300 })
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <ApiProvider api={api}>
+        <App />
+      </ApiProvider>
+    </BrowserRouter>
   </StrictMode>,
 )

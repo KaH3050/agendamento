@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest'
+import { addMonths, compareMonths, monthBounds, monthGrid, monthOf } from './calendar'
+
+describe('monthOf', () => {
+  it('reads the month of a date', () => {
+    expect(monthOf('2026-12-15')).toEqual({ year: 2026, month: 12 })
+  })
+})
+
+describe('addMonths', () => {
+  it('moves forwards and backwards across years', () => {
+    expect(addMonths({ year: 2026, month: 12 }, 1)).toEqual({ year: 2027, month: 1 })
+    expect(addMonths({ year: 2027, month: 1 }, -1)).toEqual({ year: 2026, month: 12 })
+  })
+})
+
+describe('compareMonths', () => {
+  it('orders months', () => {
+    expect(
+      compareMonths({ year: 2026, month: 12 }, { year: 2027, month: 1 }),
+    ).toBeLessThan(0)
+    expect(compareMonths({ year: 2027, month: 1 }, { year: 2027, month: 1 })).toBe(0)
+  })
+})
+
+describe('monthBounds', () => {
+  it('knows how long each month is, including leap years', () => {
+    expect(monthBounds({ year: 2026, month: 12 })).toEqual({
+      first: '2026-12-01',
+      last: '2026-12-31',
+    })
+    expect(monthBounds({ year: 2028, month: 2 }).last).toBe('2028-02-29')
+  })
+})
+
+describe('monthGrid', () => {
+  it('starts on Sunday and pads to whole weeks', () => {
+    // December 2026 starts on a Tuesday, so two empty cells come first.
+    const grid = monthGrid({ year: 2026, month: 12 })
+    expect(grid.slice(0, 3)).toEqual([null, null, '2026-12-01'])
+    expect(grid).toHaveLength(35)
+    expect(grid.filter(Boolean)).toHaveLength(31)
+  })
+})

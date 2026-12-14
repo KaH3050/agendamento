@@ -86,3 +86,33 @@ export function zonedTimeToUtc(
   const offset = offsetMinutes(new Date(firstGuess), timeZone)
   return new Date(wallClockAsUtc - offset * MINUTE_MS)
 }
+
+/** Adds whole days to a calendar date. */
+export function addDays(date: DateString, days: number): DateString {
+  const [year, month, day] = parseDate(date)
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10)
+}
+
+/**
+ * The calendar date of an instant in a time zone. Near midnight it can differ
+ * from the UTC date: 23:00 on the 14th in São Paulo is already the 15th in UTC.
+ */
+export function dateIn(instant: Date, timeZone: string): DateString {
+  // The en-CA locale happens to format dates as YYYY-MM-DD.
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(instant)
+}
+
+/** Clock time of an instant in a time zone, as "HH:MM". */
+export function formatTimeIn(instant: Date, timeZone: string): TimeString {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    hourCycle: 'h23',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(instant)
+}
