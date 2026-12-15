@@ -34,11 +34,11 @@ export function WeekStrip({
   const canGoForward = end < lastDate
 
   return (
-    <div className="week">
-      <div className="week__head">
+    <div className="day-strip">
+      <div className="day-strip__head">
         <button
           type="button"
-          className="week__nav"
+          className="day-strip__nav"
           aria-label="Semana anterior"
           disabled={!canGoBack}
           onClick={() =>
@@ -47,12 +47,12 @@ export function WeekStrip({
         >
           ‹
         </button>
-        <p className="week__range" aria-live="polite">
+        <p className="day-strip__range" aria-live="polite">
           {formatDateRange(start, end)}
         </p>
         <button
           type="button"
-          className="week__nav"
+          className="day-strip__nav"
           aria-label="Próxima semana"
           disabled={!canGoForward}
           onClick={() => onWeekChange(addDays(start, 7))}
@@ -61,7 +61,7 @@ export function WeekStrip({
         </button>
       </div>
 
-      <ol className="week__days">
+      <ol className="day-strip__days">
         {days.map((day) => {
           const count = day > lastDate ? 0 : freeCount(day)
           const isFull = count === 0
@@ -69,31 +69,31 @@ export function WeekStrip({
             <li key={day}>
               <button
                 type="button"
-                className="week__day"
+                className="day-strip__day"
                 aria-label={formatLongDate(day)}
                 aria-pressed={selectedDate === day}
                 disabled={count === null || isFull}
                 onClick={() => onSelect(day)}
               >
-                <span className="week__weekday">
+                <span className="day-strip__weekday">
                   {day === today ? 'Hoje' : formatWeekday(day)}
                 </span>
-                <span className="week__date">{Number(day.slice(8))}</span>
-                <span className="week__count">
+                <span className="day-strip__date">{Number(day.slice(8))}</span>
+                <span className="day-strip__count">
                   {count === null ? (
                     '…'
                   ) : isFull ? (
                     <>
-                      <span className="week__dash" aria-hidden="true">
+                      <span className="day-strip__dash" aria-hidden="true">
                         —
                       </span>
-                      <span className="week__word">sem vagas</span>
+                      <span className="day-strip__word">sem vagas</span>
                     </>
                   ) : (
                     <>
                       {count}
                       {/* Hidden on narrow phones, where only the number fits. */}
-                      <span className="week__word">
+                      <span className="day-strip__word">
                         {' '}
                         {count === 1 ? 'vaga' : 'vagas'}
                       </span>

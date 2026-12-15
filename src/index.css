@@ -1567,21 +1567,23 @@ a.secondary-button {
  * Colours are taken from each place's own photo.
  */
 :root[data-theme='barbearia'] {
-  /* Lime plaster walls, oxblood leather chairs, plants by the window. */
-  --desk: #e9e5dd;
-  --paper: #f6f3ee;
-  --field: #fffdf9;
-  --rule: #d9d2c5;
-  --rule-strong: #bdb3a2;
-  --text: #1f1a16;
-  --muted: #5a5048;
-  --faint: #6c6259;
-  --ink: #2f5d46;
-  --ink-dark: #244a37;
-  --ink-wash: rgb(47 93 70 / 0.1);
-  --orange: #7a2b22;
-  --orange-hi: #8f362b;
-  --on-accent: #fffaf3;
+  /* Lime plaster walls, warm wood, and brass: the gold of old barber fittings. */
+  --desk: #ebe5da;
+  --paper: #f7f2e9;
+  --field: #fffcf6;
+  --rule: #ddd2bf;
+  --rule-strong: #c3b293;
+  --text: #1f1a14;
+  --muted: #5b5044;
+  --faint: #6d6152;
+  /* Dark enough to stay readable as text, and under light text when chosen. */
+  --ink: #7d5c17;
+  --ink-dark: #6b4e12;
+  --ink-wash: rgb(196 151 58 / 0.14);
+  /* The main button is bright brass with dark text. */
+  --orange: #c4973a;
+  --orange-hi: #d3a84d;
+  --on-accent: #fffaf0;
   --danger: #a32d1f;
   /* A condensed face, like the lettering on a shop window. */
   --font-head: 'Big Shoulders Display Variable', 'Inter Variable', system-ui, sans-serif;
@@ -1901,26 +1903,26 @@ a.secondary-button {
   outline-offset: 2px;
 }
 
-/* ---------- Week strip ---------- */
-.week {
+/* ---------- Day strip (booking page; .week is the owner panel) ---------- */
+.day-strip {
   padding: 0.75rem;
   border: 1px solid var(--rule);
   border-radius: var(--radius-panel);
   background: var(--paper);
 }
 
-.week__head {
+.day-strip__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
 }
 
-.week__range {
+.day-strip__range {
   font-weight: 600;
 }
 
-.week__nav {
+.day-strip__nav {
   width: 2.5rem;
   height: 2.5rem;
   border: 1px solid var(--rule);
@@ -1931,12 +1933,12 @@ a.secondary-button {
   cursor: pointer;
 }
 
-.week__nav:disabled {
+.day-strip__nav:disabled {
   opacity: 0.4;
   cursor: not-allowed;
 }
 
-.week__days {
+.day-strip__days {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.375rem;
@@ -1945,7 +1947,7 @@ a.secondary-button {
   list-style: none;
 }
 
-.week__day {
+.day-strip__day {
   display: grid;
   justify-items: center;
   gap: 0.125rem;
@@ -1957,67 +1959,67 @@ a.secondary-button {
   cursor: pointer;
 }
 
-.week__weekday {
+.day-strip__weekday {
   color: var(--muted);
   font-size: 0.75rem;
 }
 
-.week__date {
+.day-strip__date {
   font-family: var(--font-head);
   font-size: 1.375rem;
   font-weight: 700;
   line-height: 1.1;
 }
 
-.week__count {
+.day-strip__count {
   color: var(--ink);
   font-size: 0.6875rem;
   font-weight: 600;
   white-space: nowrap;
 }
 
-.week__dash {
+.day-strip__dash {
   display: none;
 }
 
 @media (max-width: 29.99rem) {
-  .week__word {
+  .day-strip__word {
     display: none;
   }
 
-  .week__dash {
+  .day-strip__dash {
     display: inline;
   }
 }
 
-.week__day:disabled {
+.day-strip__day:disabled {
   border-color: transparent;
   background: transparent;
   cursor: not-allowed;
 }
 
-.week__day:disabled .week__date,
-.week__day:disabled .week__count {
+.day-strip__day:disabled .day-strip__date,
+.day-strip__day:disabled .day-strip__count {
   color: var(--faint);
 }
 
-.week__day[aria-pressed='true'] {
+.day-strip__day[aria-pressed='true'] {
   border-color: var(--ink);
   background: var(--ink);
 }
 
-.week__day[aria-pressed='true'] span {
+.day-strip__day[aria-pressed='true'] span {
   color: var(--on-accent);
 }
 
 @media (hover: hover) {
-  .week__day:not(:disabled, [aria-pressed='true']):hover {
+  .day-strip__day:not(:disabled, [aria-pressed='true']):hover {
     border-color: var(--ink);
   }
 }
 
-.week__day:focus-visible,
-.week__nav:focus-visible {
+.day-strip__day:focus-visible,
+.day-strip__nav:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
@@ -2226,4 +2228,21 @@ a.secondary-button {
 /* The KYNEX glow behind the page is not part of a business's look. */
 :root[data-theme] body {
   background: var(--desk);
+}
+
+/* Bright brass needs dark text; the other accents keep light text. */
+:root[data-theme='barbearia'] .primary-button,
+:root[data-theme='barbearia'] .booking-bar__action {
+  color: #1f1a14;
+}
+
+/* A brass line under the barbershop's name, like the trim on its mirrors. */
+:root[data-theme='barbearia'] .venue__name::after {
+  content: '';
+  display: block;
+  width: 4rem;
+  height: 3px;
+  margin-top: 0.75rem;
+  border-radius: 3px;
+  background: var(--orange);
 }
