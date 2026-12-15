@@ -1,20 +1,32 @@
 /* ---------- Tokens ---------- */
+/* KYNEX identity: midnight black, electric blue for what is selected,
+   cantaloupe orange for the one main action on each screen. */
 :root {
-  --paper: #ffffff;
-  --desk: #eef1f4;
-  --rule: #d5dce5;
-  --text: #18212e;
-  --muted: #5b6676;
-  --faint: #8c97a6;
-  --ink: #2340b0;
-  --ink-dark: #1b3290;
-  --ink-wash: #e8ecfa;
-  --danger: #b42318;
+  --desk: #02070a; /* page background */
+  --paper: #09131b; /* panels */
+  --field: #050d13; /* inputs, sunk into the panel */
+  --rule: #1b2a37;
+  --rule-strong: #2a3b4a;
+  --text: #eef3f6;
+  --muted: #b4c2cc;
+  --faint: #8fa1ae;
+  --ink: #0297de; /* blue: selection, links, today */
+  --ink-dark: #0a6fd6;
+  --ink-wash: rgb(2 151 222 / 0.14);
+  --orange: #fc734d; /* the main action */
+  --orange-hi: #ff8b68;
+  --on-accent: #02070a; /* text on blue or orange */
+  --danger: #ff7a6b;
 
   --radius-panel: 0.75rem;
   --radius-control: 0.5rem;
 
-  font-family: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Michroma', 'Inter Variable', system-ui, sans-serif;
+  --font-head: 'Space Grotesk Variable', 'Inter Variable', system-ui, sans-serif;
+  --font-body: 'Inter Variable', system-ui, sans-serif;
+
+  color-scheme: dark; /* native date and time pickers turn dark too */
+  font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.5;
   color: var(--text);
@@ -52,8 +64,31 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 2px;
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+/* The two soft glows of the KYNEX site: blue from the top left, orange from
+   the bottom right. Fixed, so they stay put while the page scrolls. */
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(48rem 32rem at 0% 0%, rgb(2 151 222 / 0.1), transparent 70%),
+    radial-gradient(44rem 30rem at 100% 100%, rgb(252 115 77 / 0.08), transparent 70%),
+    var(--desk);
+  background-attachment: fixed;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-head);
+  text-wrap: balance;
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--on-accent);
 }
 
 .visually-hidden {
@@ -77,9 +112,13 @@ a {
   color: var(--muted);
 }
 
+/* Small labels use Michroma, the wide face of the KYNEX wordmark. */
 .demo-note {
-  font-size: 0.875rem;
-  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--orange);
 }
 
 /* ---------- Booking ---------- */
@@ -92,18 +131,18 @@ a {
 .booking__header h1,
 .details h1 {
   font-size: clamp(2.25rem, 7vw, 3.5rem);
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.05;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
 }
 
 /* The business details sit under the name like the letterhead of the book. */
 .letterhead {
   display: grid;
   gap: 1rem 3rem;
+  position: relative;
   margin: 0.5rem 0 0;
-  padding-top: 1rem;
-  border-top: 2px solid var(--text);
+  padding-top: 1.25rem;
 }
 
 @media (min-width: 48rem) {
@@ -174,7 +213,7 @@ a {
   align-items: baseline;
   gap: 0.75rem;
   font-size: 1.25rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .step__number {
@@ -345,7 +384,7 @@ fieldset {
 
 .calendar__day[aria-pressed='true'] {
   background: var(--ink);
-  color: var(--paper);
+  color: var(--on-accent);
 }
 
 /* ---------- Agenda (free times on a ruled page) ---------- */
@@ -360,7 +399,7 @@ fieldset {
   float: left; /* puts the legend inside the panel's padding like a normal block */
   width: 100%;
   padding: 1rem 0 0.75rem;
-  border-bottom: 2px solid var(--text);
+  border-bottom: 1px solid var(--rule-strong);
   font-weight: 600;
 }
 
@@ -467,12 +506,20 @@ fieldset {
   font-weight: 600;
 }
 
-.field input {
+.field input,
+.field select {
   height: 3rem;
   padding: 0 0.875rem;
-  border: 1px solid var(--faint);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-control);
-  background: var(--paper);
+  background: var(--field);
+}
+
+@media (hover: hover) {
+  .field input:hover,
+  .field select:hover {
+    border-color: var(--faint);
+  }
 }
 
 .field input:focus-visible {
@@ -510,7 +557,7 @@ fieldset {
 }
 
 .summary dt {
-  color: var(--muted);
+  color: var(--faint);
 }
 
 .summary dd {
@@ -527,37 +574,55 @@ fieldset {
   min-height: 3.25rem;
   padding: 0 1.5rem;
   border-radius: var(--radius-control);
-  font-weight: 650;
+  font-weight: 600;
   cursor: pointer;
 }
 
+/* Orange is kept for the one main action, as on the KYNEX site. */
 .primary-button {
   border: 0;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--orange);
+  color: var(--on-accent);
+  transition:
+    background 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
 }
 
 @media (hover: hover) {
   .primary-button:hover:not(:disabled) {
-    background: var(--ink-dark);
+    background: var(--orange-hi);
+    box-shadow: 0 10px 30px -8px rgb(252 115 77 / 0.7);
+    transform: translateY(-1px);
   }
 }
 
 .secondary-button {
-  border: 1px solid var(--faint);
-  background: var(--paper);
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  transition: border-color 0.2s;
 }
 
 @media (hover: hover) {
   .secondary-button:hover:not(:disabled) {
-    border-color: var(--text);
+    border-color: var(--ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary-button {
+    transition: none;
+  }
+
+  .primary-button:hover:not(:disabled) {
+    transform: none;
   }
 }
 
 .danger-button {
   border: 0;
   background: var(--danger);
-  color: var(--paper);
+  color: var(--on-accent);
 }
 
 button:disabled {
@@ -641,7 +706,7 @@ button:disabled {
 
 .owner__business {
   font-size: 1.5rem;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -665,7 +730,7 @@ button:disabled {
 .owner__nav {
   display: flex;
   gap: 0.25rem;
-  border-bottom: 2px solid var(--text);
+  border-bottom: 1px solid var(--rule-strong);
   overflow-x: auto;
 }
 
@@ -680,7 +745,7 @@ button:disabled {
 
 .owner__nav a[aria-current='page'] {
   background: var(--text);
-  color: var(--paper);
+  color: var(--on-accent);
 }
 
 .owner-page,
@@ -713,7 +778,7 @@ button:disabled {
 
 .toolbar__title {
   font-size: clamp(1.5rem, 4vw, 2rem);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -747,7 +812,7 @@ button:disabled {
 
 .segmented button[aria-pressed='true'] {
   background: var(--text);
-  color: var(--paper);
+  color: var(--on-accent);
 }
 
 .pager {
@@ -828,7 +893,7 @@ button:disabled {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .entry__service {
@@ -924,7 +989,7 @@ button:disabled {
 
 .panel-form__title {
   font-size: 1.25rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .field-row {
@@ -1069,7 +1134,7 @@ button:disabled {
 }
 
 .service-row__name {
-  font-weight: 650;
+  font-weight: 600;
 }
 
 .service-row__meta {
@@ -1116,7 +1181,7 @@ button:disabled {
 
 .login h1 {
   font-size: clamp(2rem, 6vw, 2.75rem);
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.1;
   letter-spacing: -0.03em;
 }
@@ -1129,7 +1194,7 @@ button:disabled {
 /* The form is a sheet of the book: paper, with the heavy rule on top. */
 .login__sheet {
   padding: 1.5rem;
-  border-top: 2px solid var(--text);
+  border-top: 1px solid var(--rule-strong);
   border-radius: 0 0 var(--radius-panel) var(--radius-panel);
   background: var(--paper);
 }
@@ -1182,7 +1247,7 @@ button:disabled {
   align-items: baseline;
   gap: 0.5rem;
   padding-bottom: 0.5rem;
-  border-bottom: 2px solid var(--text);
+  border-bottom: 1px solid var(--rule-strong);
   color: var(--text);
   text-decoration: none;
 }
@@ -1198,7 +1263,7 @@ button:disabled {
 
 .week-day__date {
   font-size: 1.5rem;
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -1294,5 +1359,51 @@ button:disabled {
 
   .day-hours__break {
     flex-basis: 100%;
+  }
+}
+
+/* The one bold stroke: the colours of the K under the business name. */
+.letterhead::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #00c4fe, #078ef2 55%, #fe6e2e 80%, #ff9536);
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 2rem;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.75rem 1.25rem 2.5rem;
+  border-top: 1px solid var(--rule);
+  color: var(--faint);
+  font-size: 0.875rem;
+}
+
+.site-footer__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  letter-spacing: 0.28em;
+  color: var(--text);
+}
+
+.site-footer__mark {
+  width: 1.75rem;
+  height: auto;
+}
+
+@media (max-width: 30rem) {
+  .demo-note {
+    letter-spacing: 0.12em;
   }
 }
