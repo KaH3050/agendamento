@@ -28,17 +28,29 @@ export interface Professional {
   id: string
   businessId: string
   name: string
+  /** What they do, shown under the name: "Barbeiro, especialista em degradê". */
+  specialty: string
+  /** A few words for customers choosing who to book with. */
+  bio: string
   /** Profile photo, if any. Without one, the initials are shown. */
   photoUrl?: string
+  /** The same photo without its background, for the card where the person rises out of the frame. */
+  cutoutUrl?: string
   /** Inactive professionals keep their past bookings but take no new ones. */
   active: boolean
 }
 
 /** What the owner fills in to add or change a professional. */
-export type ProfessionalInput = Pick<Professional, 'name' | 'active'>
+export type ProfessionalInput = Pick<
+  Professional,
+  'name' | 'specialty' | 'bio' | 'active'
+>
 
 /** What customers see of a professional: just who they are. */
-export type PublicProfessional = Pick<Professional, 'id' | 'name' | 'photoUrl'>
+export type PublicProfessional = Pick<
+  Professional,
+  'id' | 'name' | 'specialty' | 'bio' | 'photoUrl' | 'cutoutUrl'
+>
 
 /** What the owner fills in to add or change a service. */
 export type ServiceInput = Pick<Service, 'name' | 'durationMin' | 'priceCents' | 'active'>

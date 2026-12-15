@@ -1759,110 +1759,197 @@ a.secondary-button {
   font-size: 0.9375rem;
 }
 
-/* ---------- Team picker: profile cards with a light 3D tilt ---------- */
+/* ---------- Team picker: the person rises out of the card's frame ---------- */
+
+/* Phones: a strip of cards to swipe sideways, one and a bit on screen. */
 .team-picker {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: min(15rem, 72%);
   gap: 0.75rem;
-  margin: 0;
-  padding: 0;
+  margin: 0 -1rem;
+  /* Room above for the heads, and on the sides so the first and last card can centre. */
+  padding: 0.5rem 1rem 0.75rem;
   border: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1rem;
+  scrollbar-width: none;
+}
+
+.team-picker::-webkit-scrollbar {
+  display: none;
+}
+
+/* Wider screens: every card side by side, no scrolling. */
+@media (min-width: 36rem) {
+  .team-picker {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    margin: 0;
+    padding: 0.5rem 0 0;
+    overflow: visible;
+  }
 }
 
 .team-card {
-  --tilt-x: 0deg;
-  --tilt-y: 0deg;
+  --frame-top: 24%;
+  display: grid;
+  gap: 0.75rem;
+  scroll-snap-align: start;
+  cursor: pointer;
+}
+
+/*
+ * The stage is taller than the frame. The frame is its lower part; the space
+ * above is where the head goes when the person rises. overflow: hidden cuts
+ * the picture at the bottom and the sides only, so the head is free on top.
+ */
+.team-card__stage {
   position: relative;
   display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 0.625rem;
-  padding: 1rem 0.75rem 1.125rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-panel);
-  background: linear-gradient(180deg, var(--paper), var(--field));
-  text-align: center;
-  cursor: pointer;
-  transform: perspective(40rem) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
-  transform-style: preserve-3d;
-  transition:
-    transform 0.25s ease-out,
-    border-color 0.2s,
-    box-shadow 0.2s;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
 }
 
-/* A soft light that follows the pointer, as if the card were glossy. */
-.team-card::after {
+.team-card__stage::before {
   content: '';
   position: absolute;
+  inset: var(--frame-top) 0 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-panel);
+  background:
+    radial-gradient(120% 80% at 50% 100%, rgb(2 151 222 / 0.22), transparent 70%),
+    linear-gradient(180deg, var(--paper), var(--field));
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+}
+
+.team-card__figure {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  justify-items: center;
+}
+
+.team-card__person {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Grows from the feet, so the shoulders stay put and only the head goes up. */
+  transform-origin: 50% 100%;
+  transform: translateY(4%) scale(0.94);
+  filter: drop-shadow(0 0.75rem 1rem rgb(0 0 0 / 0.55));
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.team-card__fallback {
+  display: grid;
+  height: calc(100% - var(--frame-top));
+  place-items: center;
+  margin-top: var(--frame-top);
+}
+
+.team-card__figure:has(.team-card__fallback) {
   inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    circle at var(--glare-x, 50%) var(--glare-y, 0%),
-    rgb(255 255 255 / 0.08),
-    transparent 60%
-  );
+}
+
+/* The bio sits over the bottom of the picture, on a dark fade. */
+.team-card__bio {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 2rem 0.75rem 0.75rem;
+  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  background: linear-gradient(180deg, transparent, rgb(2 7 10 / 0.94) 2rem);
+  color: var(--text);
+  font-size: 0.75rem;
+  line-height: 1.4;
   opacity: 0;
-  transition: opacity 0.2s;
-  pointer-events: none;
+  transform: translateY(0.5rem);
+  transition:
+    opacity 0.25s,
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.team-card:has(input:checked) {
-  border-color: var(--ink);
-  box-shadow:
-    0 0 0 1px var(--ink),
-    0 0.75rem 2rem -1rem rgb(2 151 222 / 0.6);
-}
-
-.team-card:has(input:focus-visible) {
-  outline: 2px solid var(--orange);
-  outline-offset: 3px;
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .team-card:hover {
-    transition-duration: 0.08s, 0.2s, 0.2s;
-  }
-
-  .team-card:hover::after {
-    opacity: 1;
-  }
-
-  /* The photo floats a little above the card while it tilts. */
-  .team-card:hover .avatar--large {
-    transform: translateZ(1.5rem);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .team-card {
-    transform: none;
-  }
+.team-card__text {
+  display: grid;
+  gap: 0.125rem;
+  padding-inline: 0.25rem;
 }
 
 .team-card__name {
   font-weight: 600;
   line-height: 1.25;
+  transition: color 0.2s;
+}
+
+.team-card__specialty {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+/* "No preference": the team's faces in the middle of the frame. */
+.team-card__faces {
+  position: absolute;
+  inset: var(--frame-top) 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.team-card__faces .avatar + .avatar {
+  margin-left: -0.75rem;
+}
+
+/* Chosen: a blue frame, the name in blue, the person risen and the bio shown. */
+.team-card:has(input:checked) .team-card__stage::before {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 
 .team-card:has(input:checked) .team-card__name {
   color: var(--ink);
 }
 
-.team-card__note {
-  margin-top: -0.375rem;
-  color: var(--muted);
-  font-size: 0.8125rem;
+.team-card:has(input:checked) .team-card__person {
+  transform: translateY(0) scale(1.16);
 }
 
-.team-card__faces {
-  display: flex;
-  height: 4.5rem;
-  align-items: center;
+.team-card:has(input:checked) .team-card__bio {
+  opacity: 1;
+  transform: none;
 }
 
-.team-card__faces .avatar + .avatar {
-  margin-left: -0.75rem;
+/* Mouse users get the same lift as a preview while they hover. */
+@media (hover: hover) {
+  .team-card:hover .team-card__stage::before {
+    border-color: var(--rule-strong);
+  }
+
+  .team-card:hover .team-card__person {
+    transform: translateY(0) scale(1.16);
+  }
+
+  .team-card:hover .team-card__bio {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.team-card:has(input:focus-visible) .team-card__stage::before {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-card__person,
+  .team-card__bio {
+    transition: none;
+  }
 }
 
 .avatar {
@@ -1872,7 +1959,6 @@ a.secondary-button {
   overflow: hidden;
   border-radius: 50%;
   background: linear-gradient(135deg, #00c4fe, #078ef2);
-  transition: transform 0.25s ease-out;
 }
 
 .avatar--large {
@@ -1880,21 +1966,13 @@ a.secondary-button {
   height: 4.5rem;
   box-shadow:
     0 0 0 2px var(--paper),
-    0 0 0 3px var(--rule-strong),
-    0 0.5rem 1.25rem -0.5rem rgb(0 0 0 / 0.8);
+    0 0 0 3px var(--rule-strong);
 }
 
 .avatar--small {
   width: 2.5rem;
   height: 2.5rem;
   box-shadow: 0 0 0 2px var(--paper);
-}
-
-.team-card:has(input:checked) .avatar--large {
-  box-shadow:
-    0 0 0 2px var(--paper),
-    0 0 0 3px var(--ink),
-    0 0.5rem 1.25rem -0.5rem rgb(0 0 0 / 0.8);
 }
 
 .avatar img {
@@ -1917,9 +1995,9 @@ a.secondary-button {
   font-size: 0.875rem;
 }
 
-/* Honesty note under the team: the photos are made up, like the rest of the demo. */
+/* Honesty note under the team: the people and photos are made up, like the rest of the demo. */
 .team-picker__credit {
-  margin-top: -0.25rem;
+  margin-top: 0.5rem;
   color: var(--faint);
   font-size: 0.8125rem;
 }

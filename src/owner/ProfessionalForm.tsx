@@ -1,5 +1,8 @@
 import { useId, useState, type FormEvent } from 'react'
 import {
+  MAX_BIO_LENGTH,
+  MAX_SPECIALTY_LENGTH,
+  normalizeProfessionalInput,
   validateProfessionalInput,
   type ProfessionalErrors,
 } from '../data/professionalInput'
@@ -35,6 +38,8 @@ export function ProfessionalForm({
 }: ProfessionalFormProps) {
   const id = useId()
   const [name, setName] = useState(professional?.name ?? '')
+  const [specialty, setSpecialty] = useState(professional?.specialty ?? '')
+  const [bio, setBio] = useState(professional?.bio ?? '')
   const [active, setActive] = useState(professional?.active ?? true)
   const [errors, setErrors] = useState<ProfessionalErrors>({})
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -42,11 +47,13 @@ export function ProfessionalForm({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const input: ProfessionalInput = { name: name.trim(), active }
+    const input = normalizeProfessionalInput({ name, specialty, bio, active })
     const found = validateProfessionalInput(input)
     setErrors(found)
-    if (found.name) {
-      document.getElementById(`${id}-name`)?.focus()
+    // Put the cursor on the first field with a problem.
+    const firstBad = (['name', 'specialty', 'bio'] as const).find((field) => found[field])
+    if (firstBad) {
+      document.getElementById(`${id}-${firstBad}`)?.focus()
       return
     }
 
@@ -80,6 +87,49 @@ export function ProfessionalForm({
         {errors.name && (
           <p id={`${id}-name-error`} className="field__error">
             {errors.name}
+          </p>
+        )}
+      </div>
+
+      <div className="field">
+        <label htmlFor={`${id}-specialty`}>Especialidade (opcional)</label>
+        <input
+          id={`${id}-specialty`}
+          value={specialty}
+          autoComplete="off"
+          maxLength={MAX_SPECIALTY_LENGTH}
+          placeholder="Ex.: Barbeiro, especialista em degradê"
+          aria-invalid={errors.specialty ? true : undefined}
+          aria-describedby={errors.specialty ? `${id}-specialty-error` : undefined}
+          onChange={(event) => setSpecialty(event.target.value)}
+        />
+        {errors.specialty && (
+          <p id={`${id}-specialty-error`} className="field__error">
+            {errors.specialty}
+          </p>
+        )}
+      </div>
+
+      <div className="field">
+        <label htmlFor={`${id}-bio`}>Sobre (opcional)</label>
+        <textarea
+          id={`${id}-bio`}
+          value={bio}
+          rows={3}
+          maxLength={MAX_BIO_LENGTH}
+          aria-invalid={errors.bio ? true : undefined}
+          aria-describedby={`${id}-bio-hint${errors.bio ? ` ${id}-bio-error` : ''}`}
+          onChange={(event) => setBio(event.target.value)}
+        />
+        <p id={`${id}-bio-hint`} className="field__hint">
+          Aparece para os clientes na hora de escolher.{' '}
+          <span className="field__count">
+            {bio.length}/{MAX_BIO_LENGTH}
+          </span>
+        </p>
+        {errors.bio && (
+          <p id={`${id}-bio-error`} className="field__error">
+            {errors.bio}
           </p>
         )}
       </div>

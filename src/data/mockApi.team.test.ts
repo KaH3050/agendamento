@@ -40,10 +40,18 @@ async function asOwner(api = createMockApi({ bookings: [] })) {
 describe('mock back end: professionals', () => {
   it("lists each business's own team", async () => {
     const api = createMockApi({ bookings: [] })
-    expect(await api.listActiveProfessionals(DEMO_BUSINESS.id)).toEqual([
-      { id: 'pro-joao', name: 'João Ribeiro', photoUrl: '/team/pro-joao.webp' },
-      { id: 'pro-pedro', name: 'Pedro Santos', photoUrl: '/team/pro-pedro.webp' },
-    ])
+    const barbers = await api.listActiveProfessionals(DEMO_BUSINESS.id)
+    expect(barbers.map((p) => p.name)).toEqual(['João Ribeiro', 'Pedro Santos'])
+    expect(barbers[0]).toMatchObject({
+      id: 'pro-joao',
+      specialty: expect.any(String),
+      bio: expect.any(String),
+      photoUrl: '/team/pro-joao.webp',
+      cutoutUrl: '/team/pro-joao-cutout.webp',
+    })
+    // The public list never says who is off the agenda, or which business they belong to.
+    expect(barbers[0]).not.toHaveProperty('active')
+    expect(barbers[0]).not.toHaveProperty('businessId')
     const clinic = await api.listActiveProfessionals(DEMO_CLINIC.id)
     expect(clinic.map((p) => p.name)).toEqual(['Dra. Ana Lima', 'Dr. Paulo Freitas'])
   })
@@ -117,9 +125,19 @@ describe('mock back end: professionals', () => {
 describe('mock back end: managing the team', () => {
   it('lets the owner add and rename people on their own team', async () => {
     const api = await asOwner()
-    const added = await api.createProfessional({ name: '  Lucas Prado ', active: true })
+    const added = await api.createProfessional({
+      name: '  Lucas Prado ',
+      specialty: '',
+      bio: '',
+      active: true,
+    })
     expect(added).toMatchObject({ name: 'Lucas Prado', businessId: DEMO_BUSINESS.id })
-    await api.updateProfessional(added.id, { name: 'Lucas P. Prado', active: true })
+    await api.updateProfessional(added.id, {
+      name: 'Lucas P. Prado',
+      specialty: '',
+      bio: '',
+      active: true,
+    })
 
     const team = await api.listActiveProfessionals(DEMO_BUSINESS.id)
     expect(team.map((p) => p.name)).toContain('Lucas P. Prado')
@@ -128,15 +146,20 @@ describe('mock back end: managing the team', () => {
 
   it('refuses a name that is too short', async () => {
     const api = await asOwner()
-    await expect(api.createProfessional({ name: ' x ', active: true })).rejects.toThrow(
-      ValidationError,
-    )
+    await expect(
+      api.createProfessional({ name: ' x ', specialty: '', bio: '', active: true }),
+    ).rejects.toThrow(ValidationError)
   })
 
   it("does not reach another business's professionals", async () => {
     const api = await asOwner()
     await expect(
-      api.updateProfessional('pro-ana', { name: 'Hackeada', active: false }),
+      api.updateProfessional('pro-ana', {
+        name: 'Hackeada',
+        specialty: '',
+        bio: '',
+        active: false,
+      }),
     ).rejects.toThrow(NotFoundError)
   })
 
@@ -145,10 +168,20 @@ describe('mock back end: managing the team', () => {
     await api.createBooking(haircut({ professionalId: 'pro-pedro' }))
     await asOwner(api)
     await expect(
-      api.updateProfessional('pro-pedro', { name: 'Pedro Santos', active: false }),
+      api.updateProfessional('pro-pedro', {
+        name: 'Pedro Santos',
+        specialty: '',
+        bio: '',
+        active: false,
+      }),
     ).rejects.toThrow(ProfessionalHasBookingsError)
 
-    await api.updateProfessional('pro-joao', { name: 'João Ribeiro', active: false })
+    await api.updateProfessional('pro-joao', {
+      name: 'João Ribeiro',
+      specialty: '',
+      bio: '',
+      active: false,
+    })
     expect(
       (await api.listActiveProfessionals(DEMO_BUSINESS.id)).map((p) => p.id),
     ).toEqual(['pro-pedro'])
@@ -160,9 +193,19 @@ describe('mock back end: managing the team', () => {
 
   it('keeps at least one person active', async () => {
     const api = await asOwner()
-    await api.updateProfessional('pro-joao', { name: 'João Ribeiro', active: false })
+    await api.updateProfessional('pro-joao', {
+      name: 'João Ribeiro',
+      specialty: '',
+      bio: '',
+      active: false,
+    })
     await expect(
-      api.updateProfessional('pro-pedro', { name: 'Pedro Santos', active: false }),
+      api.updateProfessional('pro-pedro', {
+        name: 'Pedro Santos',
+        specialty: '',
+        bio: '',
+        active: false,
+      }),
     ).rejects.toThrow(LastProfessionalError)
   })
 })

@@ -12,7 +12,10 @@ import {
   type StoredAccount,
   type StoredBooking,
 } from './demoData'
-import { validateProfessionalInput } from './professionalInput'
+import {
+  normalizeProfessionalInput,
+  validateProfessionalInput,
+} from './professionalInput'
 import { validateServiceInput } from './serviceInput'
 import {
   EmailTakenError,
@@ -225,6 +228,8 @@ export function createMockApi(options: MockApiOptions = {}): Api {
   function assertValidProfessional(input: ProfessionalInput) {
     if (
       typeof input.active !== 'boolean' ||
+      typeof input.specialty !== 'string' ||
+      typeof input.bio !== 'string' ||
       Object.keys(validateProfessionalInput(input)).length > 0
     ) {
       throw new ValidationError('Invalid professional')
@@ -269,11 +274,10 @@ export function createMockApi(options: MockApiOptions = {}): Api {
 
     async listActiveProfessionals(businessId) {
       await wait()
-      return activeProfessionals(businessId).map(({ id, name, photoUrl }) => ({
-        id,
-        name,
-        photoUrl,
-      }))
+      // Everything but the business id and the active flag, which are the owner's business.
+      return activeProfessionals(businessId).map(
+        ({ businessId: _business, active: _active, ...publicFields }) => publicFields,
+      )
     },
 
     async getSchedule(businessId) {
@@ -566,8 +570,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       const professional: Professional = {
         id: crypto.randomUUID(),
         businessId: business.id,
-        name: input.name.trim(),
-        active: input.active,
+        ...normalizeProfessionalInput(input),
       }
       professionals.push(professional)
       return { ...professional }
@@ -594,7 +597,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         if (activeProfessionals(business.id).length === 1)
           throw new LastProfessionalError()
       }
-      Object.assign(professional, { name: input.name.trim(), active: input.active })
+      Object.assign(professional, normalizeProfessionalInput(input))
       return { ...professional }
     },
 
