@@ -1,4 +1,5 @@
 import { addDays, dateIn, parseTime, weekdayOf, zonedTimeToUtc } from '../scheduling/time'
+import type { BookingRules } from '../scheduling/bookingRules'
 import type { BookingStatus, DateString, WorkingHours } from '../scheduling/types'
 import type { BlockedDate, Business, Customer, Role, Service } from './types'
 
@@ -126,6 +127,7 @@ export interface DemoBusinessSeed {
   services: Service[]
   workingHours: WorkingHours[]
   blockedDates: BlockedDate[]
+  rules: BookingRules
   /** Repeated on every open day of the next two weeks, so the agenda is not empty. */
   pattern: { time: string; serviceId: string }[]
   /** Fictional people for the pattern above. */
@@ -141,6 +143,8 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
     services: DEMO_SERVICES,
     workingHours: DEMO_WORKING_HOURS,
     blockedDates: DEMO_BLOCKED_DATES,
+    // Walk-in friendly: book up to an hour before, no gap between clients.
+    rules: { minNoticeMin: 60, bufferMin: 0 },
     pattern: [
       { time: '10:00', serviceId: 'haircut' },
       { time: '14:00', serviceId: 'haircut-beard' },
@@ -155,6 +159,8 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
     services: CLINIC_SERVICES,
     workingHours: CLINIC_WORKING_HOURS,
     blockedDates: DEMO_BLOCKED_DATES,
+    // A day ahead, and 10 minutes after each patient to get the room ready.
+    rules: { minNoticeMin: 24 * 60, bufferMin: 10 },
     pattern: [
       { time: '09:00', serviceId: 'clinic-cleaning' },
       { time: '14:00', serviceId: 'clinic-checkup' },

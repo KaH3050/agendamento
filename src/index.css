@@ -220,6 +220,13 @@ h3 {
   color: var(--ink);
 }
 
+/* A rule of the business that shapes the step, right under its heading. */
+.step__hint {
+  margin-top: -0.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
 .empty {
   color: var(--muted);
 }

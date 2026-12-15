@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import type userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { DEMO_BUSINESS } from '../data/mockApi'
+import { DEMO_BUSINESS, DEMO_CLINIC } from '../data/mockApi'
 import { renderApp, storedBooking, freezeClock } from '../test/renderApp'
 
 freezeClock()
@@ -68,6 +68,40 @@ describe('public booking page', () => {
     const agenda = screen.getByRole('group', { name: 'terça-feira, 15 de dezembro' })
     expect(within(agenda).queryByRole('radio', { name: '09:00' })).not.toBeInTheDocument()
     expect(within(agenda).getByRole('radio', { name: '09:30' })).toBeInTheDocument()
+  })
+
+  it("follows the clinic's notice and free time between patients", async () => {
+    // Monday 10:00 now. The clinic asks for a day of notice and keeps 10 minutes
+    // free after each patient. Someone has Tuesday 14:00 to 14:30.
+    const { user } = renderApp({
+      path: '/clinica-sorriso',
+      bookings: [
+        storedBooking({
+          businessId: DEMO_CLINIC.id,
+          serviceId: 'clinic-checkup',
+          start: new Date('2026-12-15T17:00:00Z'),
+          end: new Date('2026-12-15T17:30:00Z'),
+        }),
+      ],
+    })
+    await user.click(
+      await screen.findByRole('radio', { name: /Consulta de avaliação\s*30 min/ }),
+    )
+    expect(
+      screen.getByText('Agende com pelo menos 1 dia de antecedência.'),
+    ).toBeInTheDocument()
+
+    await user.click(
+      await screen.findByRole('button', { name: 'terça-feira, 15 de dezembro' }),
+    )
+    const agenda = screen.getByRole('group', { name: 'terça-feira, 15 de dezembro' })
+    const offered = (time: string) => within(agenda).queryByRole('radio', { name: time })
+
+    expect(offered('09:30')).not.toBeInTheDocument() // only 23 and a half hours away
+    expect(offered('10:00')).toBeInTheDocument() // exactly a day away
+    expect(offered('13:30')).not.toBeInTheDocument() // its own 10 minutes run into 14:00
+    expect(offered('14:30')).not.toBeInTheDocument() // inside the 10 free minutes
+    expect(offered('15:00')).toBeInTheDocument()
   })
 
   it('shows what is wrong with the details and does not book', async () => {

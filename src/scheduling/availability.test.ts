@@ -147,3 +147,74 @@ describe('getAvailableSlots', () => {
     expect(() => getAvailableSlots(input({ workingHours }))).toThrow()
   })
 })
+
+describe('getAvailableSlots: minimum notice', () => {
+  it('hides slots that start sooner than the notice', () => {
+    // At 09:40 with one hour of notice, the first bookable start is 10:40.
+    expect(labels({ now: spTime('09:40'), minNoticeMin: 60 })).toEqual(['11:00', '11:30'])
+  })
+
+  it('offers a slot that starts exactly when the notice ends', () => {
+    expect(labels({ now: spTime('09:30'), minNoticeMin: 60 })).toEqual([
+      '10:30',
+      '11:00',
+      '11:30',
+    ])
+  })
+
+  it('can push a whole day out of reach', () => {
+    // A day of notice, asked the evening before: Tuesday is fully closed off.
+    expect(labels({ minNoticeMin: 24 * 60 })).toEqual([])
+  })
+
+  it('treats no notice like before: only slots that have not started', () => {
+    expect(labels({ now: spTime('10:00'), minNoticeMin: 0 })).toEqual([
+      '10:30',
+      '11:00',
+      '11:30',
+    ])
+  })
+})
+
+describe('getAvailableSlots: buffer between bookings', () => {
+  it('keeps the buffer free after a booking', () => {
+    // 09:30 to 10:00 booked, 10 minutes to get the room ready: 10:00 is too soon.
+    const bookings = [booking('09:30', '10:00')]
+    expect(labels({ bookings, bufferMin: 10 })).toEqual(['10:30', '11:00', '11:30'])
+  })
+
+  it('leaves room for its own buffer before the next booking', () => {
+    // 10:00 to 10:30 would need the room until 10:40, but 10:30 is booked.
+    // 11:00 is too soon after that booking ends.
+    const bookings = [booking('10:30', '11:00')]
+    expect(labels({ bookings, bufferMin: 10 })).toEqual(['09:00', '09:30', '11:30'])
+  })
+
+  it('lets the buffer run past closing time and into the break', () => {
+    const workingHours: WorkingHours[] = [
+      {
+        weekday: 2,
+        opens: '09:00',
+        closes: '12:00',
+        breakStart: '10:00',
+        breakEnd: '11:00',
+      },
+    ]
+    expect(labels({ workingHours, bufferMin: 15 })).toEqual([
+      '09:00',
+      '09:30',
+      '11:00',
+      '11:30',
+    ])
+  })
+
+  it('ignores the buffer of cancelled bookings', () => {
+    const bookings = [booking('09:30', '10:00', 'cancelled')]
+    expect(labels({ bookings, bufferMin: 10 })).toHaveLength(6)
+  })
+
+  it('throws when the notice or the buffer is negative or not whole', () => {
+    expect(() => getAvailableSlots(input({ minNoticeMin: -1 }))).toThrow()
+    expect(() => getAvailableSlots(input({ bufferMin: 2.5 }))).toThrow()
+  })
+})

@@ -1,3 +1,4 @@
+import type { BookingRules } from '../scheduling/bookingRules'
 import type {
   BookingStatus,
   DateString,
@@ -33,6 +34,7 @@ export type ServiceInput = Pick<Service, 'name' | 'durationMin' | 'priceCents' |
 export interface Schedule {
   workingHours: WorkingHours[]
   blockedDates: DateString[]
+  rules: BookingRules
 }
 
 export interface BlockedDate {
@@ -44,6 +46,7 @@ export interface BlockedDate {
 export interface OwnerSchedule {
   workingHours: WorkingHours[]
   blockedDates: BlockedDate[]
+  rules: BookingRules
 }
 
 export interface Customer {
@@ -143,6 +146,7 @@ export interface OwnerApi {
   updateService(id: string, input: ServiceInput): Promise<Service>
   getOwnerSchedule(): Promise<OwnerSchedule>
   saveWorkingHours(hours: WorkingHours[]): Promise<void>
+  saveBookingRules(rules: BookingRules): Promise<void>
   addBlockedDate(blocked: BlockedDate): Promise<void>
   removeBlockedDate(date: DateString): Promise<void>
 }

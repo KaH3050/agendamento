@@ -211,14 +211,14 @@ describe('owner panel: services', () => {
 describe('owner panel: hours', () => {
   it('saves the week and refuses hours that close before they open', async () => {
     const { user } = renderApp({ path: '/painel/horarios', signedInAs: 'owner' })
-    await screen.findByRole('heading', { name: 'Expediente' })
+    const form = await screen.findByRole('form', { name: 'Expediente' })
 
     const tuesday = screen.getByRole('group', { name: 'Terça-feira' })
     fireEvent.change(within(tuesday).getByLabelText('Fecha'), {
       target: { value: '08:00' },
     })
     await user.click(screen.getByRole('button', { name: 'Salvar expediente' }))
-    expect(screen.getByRole('status')).toHaveTextContent('Confira os dias marcados')
+    expect(within(form).getByRole('status')).toHaveTextContent('Confira os dias marcados')
     expect(tuesday).toHaveAccessibleDescription(
       'O fechamento precisa ser depois da abertura.',
     )
@@ -230,10 +230,33 @@ describe('owner panel: hours', () => {
       within(screen.getByRole('group', { name: 'Sábado' })).getByLabelText('Sábado'),
     )
     await user.click(screen.getByRole('button', { name: 'Salvar expediente' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Expediente salvo.')
+    expect(await within(form).findByRole('status')).toHaveTextContent('Expediente salvo.')
     expect(
       within(screen.getByRole('group', { name: 'Sábado' })).getByText('Fechado'),
     ).toBeVisible()
+  })
+
+  it('sets the minimum notice and the free time after each booking', async () => {
+    const { user, api } = renderApp({ path: '/painel/horarios', signedInAs: 'owner' })
+    const form = await screen.findByRole('form', { name: 'Regras de agendamento' })
+
+    const notice = within(form).getByLabelText('Antecedência mínima')
+    expect(notice).toHaveDisplayValue('1 hora')
+    expect(notice).toHaveAccessibleDescription(
+      'Quanto tempo antes o cliente ainda pode marcar.',
+    )
+
+    await user.selectOptions(notice, '1 dia')
+    await user.selectOptions(
+      within(form).getByLabelText('Tempo livre entre atendimentos'),
+      '15 minutos',
+    )
+    await user.click(within(form).getByRole('button', { name: 'Salvar regras' }))
+    expect(await within(form).findByRole('status')).toHaveTextContent('Regras salvas.')
+    expect((await api.getOwnerSchedule()).rules).toEqual({
+      minNoticeMin: 24 * 60,
+      bufferMin: 15,
+    })
   })
 
   it('blocks a date for the public page and frees it again', async () => {

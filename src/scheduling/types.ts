@@ -34,6 +34,13 @@ export interface AvailabilityInput {
   serviceDurationMin: number
   /** Distance between possible start times. Defaults to 30 minutes. */
   slotIntervalMin?: number
+  /** How long before a slot it can still be booked. Defaults to 0 (until it starts). */
+  minNoticeMin?: number
+  /**
+   * Free minutes kept after each booking, for example to get the room ready.
+   * Defaults to 0. It may run into the break or past closing time.
+   */
+  bufferMin?: number
   workingHours: WorkingHours[]
   blockedDates: DateString[]
   bookings: ExistingBooking[]

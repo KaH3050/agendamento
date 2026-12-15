@@ -18,14 +18,17 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-/** Tuesday 15 December, 09:00 in São Paulo: open at both businesses. */
-const TUESDAY_9 = new Date('2026-12-15T12:00:00Z')
+/**
+ * Wednesday 16 December, 09:00 in São Paulo: open at both businesses, and far
+ * enough ahead for the clinic's one day of notice.
+ */
+const WEDNESDAY_9 = new Date('2026-12-16T12:00:00Z')
 
 function haircut(overrides: Partial<NewBooking> = {}): NewBooking {
   return {
     businessId: DEMO_BUSINESS.id,
     serviceId: 'haircut',
-    start: TUESDAY_9,
+    start: WEDNESDAY_9,
     customer: { name: 'Ana Souza', phone: '11912345678', email: 'ana@exemplo.com' },
     ...overrides,
   }

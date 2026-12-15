@@ -8,6 +8,12 @@ function overlaps(startA: number, endA: number, startB: number, endB: number): b
   return startA < endB && startB < endA
 }
 
+function assertNonNegativeInteger(value: number, name: string): void {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`${name} must be zero or a positive whole number, got ${value}`)
+  }
+}
+
 function assertPositiveInteger(value: number, name: string): void {
   if (!Number.isInteger(value) || value <= 0) {
     throw new Error(`${name} must be a positive whole number, got ${value}`)
@@ -19,6 +25,12 @@ function assertPositiveInteger(value: number, name: string): void {
  *
  * A start time is offered when the whole service fits inside working hours,
  * does not touch the break or any confirmed booking, and has not started yet.
+ *
+ * Two optional rules of the business tighten that:
+ * - minimum notice: the slot must start at least this long after now;
+ * - buffer: each booking keeps this many free minutes after it, so a slot
+ *   cannot start inside another booking's buffer, and its own buffer cannot
+ *   run into the next booking.
  */
 export function getAvailableSlots(input: AvailabilityInput): Slot[] {
   const { date, timeZone, serviceDurationMin, now } = input
@@ -26,6 +38,10 @@ export function getAvailableSlots(input: AvailabilityInput): Slot[] {
 
   assertPositiveInteger(serviceDurationMin, 'serviceDurationMin')
   assertPositiveInteger(slotIntervalMin, 'slotIntervalMin')
+  const minNoticeMs = (input.minNoticeMin ?? 0) * 60_000
+  const bufferMs = (input.bufferMin ?? 0) * 60_000
+  assertNonNegativeInteger(input.minNoticeMin ?? 0, 'minNoticeMin')
+  assertNonNegativeInteger(input.bufferMin ?? 0, 'bufferMin')
 
   if (input.blockedDates.includes(date)) return []
 
@@ -69,14 +85,17 @@ export function getAvailableSlots(input: AvailabilityInput): Slot[] {
     const startAt = zonedTimeToUtc(date, start, timeZone)
     const endAt = zonedTimeToUtc(date, end, timeZone)
 
+    // Never a slot that has started; with notice, not one that starts too soon.
     if (startAt.getTime() <= now.getTime()) continue
+    if (startAt.getTime() < now.getTime() + minNoticeMs) continue
 
     const isTaken = activeBookings.some((booking) =>
+      // Both sides carry their buffer: this slot's own, and the booking's.
       overlaps(
         startAt.getTime(),
-        endAt.getTime(),
+        endAt.getTime() + bufferMs,
         booking.start.getTime(),
-        booking.end.getTime(),
+        booking.end.getTime() + bufferMs,
       ),
     )
     if (isTaken) continue

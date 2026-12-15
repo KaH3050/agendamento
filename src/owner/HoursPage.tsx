@@ -8,6 +8,7 @@ import { dateIn, isDateString } from '../scheduling/time'
 import type { Weekday, WorkingHours } from '../scheduling/types'
 import { validateWorkingHours, type WorkingHoursErrors } from '../scheduling/workingHours'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
+import { BookingRulesForm } from './BookingRulesForm'
 import { useOwnerBusiness } from './ownerContext'
 
 const WEEKDAY_NAMES = [
@@ -83,6 +84,7 @@ export function HoursPage() {
       {schedule.status === 'success' && (
         <>
           <WorkingHoursForm initial={schedule.data.workingHours} />
+          <BookingRulesForm initial={schedule.data.rules} />
           <BlockedDates schedule={schedule.data} onChanged={schedule.reload} />
         </>
       )}
@@ -126,8 +128,15 @@ function WorkingHoursForm({ initial }: { initial: WorkingHours[] }) {
   }
 
   return (
-    <form className="panel-form" onSubmit={handleSubmit} noValidate>
-      <h2 className="panel-form__title">Expediente</h2>
+    <form
+      className="panel-form"
+      onSubmit={handleSubmit}
+      noValidate
+      aria-labelledby={`${id}-title`}
+    >
+      <h2 id={`${id}-title`} className="panel-form__title">
+        Expediente
+      </h2>
       <p className="owner-page__intro">
         Os clientes só veem horários dentro do expediente. Mudanças não afetam
         agendamentos já feitos.

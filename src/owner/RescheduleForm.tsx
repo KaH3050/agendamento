@@ -52,6 +52,9 @@ export function RescheduleForm({
       serviceDurationMin: booking.service.durationMin,
       workingHours: loaded.schedule.workingHours,
       blockedDates: loaded.schedule.blockedDates.map((b) => b.date),
+      // The owner may move a booking at short notice, but the gap after each
+      // booking still applies.
+      bufferMin: loaded.schedule.rules.bufferMin,
       // The booking being moved does not block its own new time.
       bookings: loaded.dayBookings.filter((b) => b.id !== booking.id),
       now,

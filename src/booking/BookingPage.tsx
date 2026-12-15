@@ -15,6 +15,7 @@ import { formatDuration, formatLongDate, formatPhone, formatPrice } from '../lib
 import { useAsync } from '../lib/useAsync'
 import { useNow } from '../lib/useNow'
 import { getAvailableSlots } from '../scheduling/availability'
+import { describeNotice } from '../scheduling/bookingRules'
 import { monthBounds, monthGrid, monthOf, type Month } from '../scheduling/calendar'
 import { addDays, dateIn, zonedTimeToUtc } from '../scheduling/time'
 import type { DateString, Slot } from '../scheduling/types'
@@ -123,6 +124,8 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
           serviceDurationMin: service.durationMin,
           workingHours: schedule.workingHours,
           blockedDates: schedule.blockedDates,
+          minNoticeMin: schedule.rules.minNoticeMin,
+          bufferMin: schedule.rules.bufferMin,
           bookings: busyBookings,
           now,
         }),
@@ -160,6 +163,8 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
       serviceDurationMin: service.durationMin,
       workingHours: schedule.workingHours,
       blockedDates: schedule.blockedDates,
+      minNoticeMin: schedule.rules.minNoticeMin,
+      bufferMin: schedule.rules.bufferMin,
       bookings: dayBookings,
       now,
     }).filter((s) => !refusedStarts.includes(s.start.getTime()))
@@ -219,6 +224,7 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
 
   const dateLabel = date ? formatLongDate(date) : ''
   const hours = summarizeHours(schedule.workingHours)
+  const noticeLine = describeNotice(schedule.rules.minNoticeMin)
 
   return (
     <div className="booking">
@@ -265,6 +271,8 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
               <h2 id="step-day">
                 <span className="step__number">2</span> Dia
               </h2>
+              {/* Explains why today, or tomorrow, can show no times at all. */}
+              {noticeLine && <p className="step__hint">{noticeLine}</p>}
               {busy.status === 'error' ? (
                 <p className="empty">
                   Não foi possível carregar os horários. Tente de novo.

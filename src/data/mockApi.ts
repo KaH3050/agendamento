@@ -1,5 +1,6 @@
 import { normalizeCustomer, validateCustomer } from '../booking/customer'
 import { getAvailableSlots } from '../scheduling/availability'
+import { isValidBookingRules, type BookingRules } from '../scheduling/bookingRules'
 import { dateIn, isDateString } from '../scheduling/time'
 import type { DateString, WorkingHours } from '../scheduling/types'
 import { validateWorkingHours } from '../scheduling/workingHours'
@@ -56,6 +57,7 @@ interface BusinessRecord {
   business: Business
   workingHours: WorkingHours[]
   blockedDates: BlockedDate[]
+  rules: BookingRules
 }
 
 /**
@@ -71,6 +73,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     business: { ...seed.business },
     workingHours: seed.workingHours.map((h) => ({ ...h })),
     blockedDates: seed.blockedDates.map((b) => ({ ...b })),
+    rules: { ...seed.rules },
   }))
   const services: Service[] = DEMO_SEEDS.flatMap((seed) =>
     seed.services.map((s) => ({ ...s })),
@@ -149,7 +152,10 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     record: BusinessRecord,
     service: Service,
     start: Date,
-    ignoreBookingId?: string,
+    {
+      ignoreBookingId,
+      byOwner = false,
+    }: { ignoreBookingId?: string; byOwner?: boolean } = {},
   ) {
     const { business } = record
     const slot = getAvailableSlots({
@@ -158,6 +164,10 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       serviceDurationMin: service.durationMin,
       workingHours: record.workingHours,
       blockedDates: record.blockedDates.map((b) => b.date),
+      // The notice keeps customers from booking at the last minute; the owner
+      // may still move a booking to any free time. The buffer always applies.
+      minNoticeMin: byOwner ? 0 : record.rules.minNoticeMin,
+      bufferMin: record.rules.bufferMin,
       bookings: bookings.filter(
         (b) => b.businessId === business.id && b.id !== ignoreBookingId,
       ),
@@ -216,6 +226,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       return {
         workingHours: record.workingHours.map((h) => ({ ...h })),
         blockedDates: record.blockedDates.map((b) => b.date),
+        rules: { ...record.rules },
       }
     },
 
@@ -401,7 +412,10 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       }
       assertNotStarted(booking, 'moved')
       // The booking's own current time does not count as taken.
-      const slot = freeSlotAt(record, serviceOf(booking), start, booking.id)
+      const slot = freeSlotAt(record, serviceOf(booking), start, {
+        ignoreBookingId: booking.id,
+        byOwner: true,
+      })
       booking.start = slot.start
       booking.end = slot.end
     },
@@ -446,6 +460,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         blockedDates: record.blockedDates
           .map((b) => ({ ...b }))
           .sort((a, b) => a.date.localeCompare(b.date)),
+        rules: { ...record.rules },
       }
     },
 
@@ -456,6 +471,13 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         throw new ValidationError('Invalid working hours')
       }
       record.workingHours = hours.map((h) => ({ ...h }))
+    },
+
+    async saveBookingRules(rules) {
+      await wait()
+      const record = requireOwner()
+      if (!isValidBookingRules(rules)) throw new ValidationError('Invalid booking rules')
+      record.rules = { minNoticeMin: rules.minNoticeMin, bufferMin: rules.bufferMin }
     },
 
     async addBlockedDate({ date, reason }) {
