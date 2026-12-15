@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useApi } from '../data/apiContext'
-import { DEMO_CLINIC_LOGIN, DEMO_CUSTOMER_LOGIN, DEMO_LOGIN } from '../data/mockApi'
+import { DEMO_CLINIC_LOGIN, DEMO_CUSTOMER_LOGIN, DEMO_LOGIN } from '../data/demoLogins'
 import { WrongCredentialsError, type Role } from '../data/types'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useAuth } from './authContext'

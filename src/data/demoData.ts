@@ -1,3 +1,4 @@
+import { DEMO_CLINIC_LOGIN, DEMO_CUSTOMER_LOGIN, DEMO_LOGIN } from './demoLogins'
 import { addDays, dateIn, parseTime, weekdayOf, zonedTimeToUtc } from '../scheduling/time'
 import type { BookingRules } from '../scheduling/bookingRules'
 import type { BookingStatus, DateString, WorkingHours } from '../scheduling/types'
@@ -64,8 +65,6 @@ export const DEMO_BUSINESS: Business = {
   theme: 'barbearia',
 }
 
-export const DEMO_LOGIN = { email: 'dono@exemplo.com', password: 'demo1234' }
-
 export const DEMO_SERVICES: Service[] = [
   { id: 'haircut', name: 'Corte', durationMin: 30, priceCents: 4000 },
   { id: 'beard', name: 'Barba', durationMin: 30, priceCents: 3000 },
@@ -107,8 +106,6 @@ export const DEMO_CLINIC: Business = {
   coverUrl: '/covers/clinica.webp',
   theme: 'clinica',
 }
-
-export const DEMO_CLINIC_LOGIN = { email: 'clinica@exemplo.com', password: 'demo1234' }
 
 const CLINIC_SERVICES: Service[] = [
   {
@@ -250,7 +247,6 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
 ]
 
 /** The fictional customer account of the demo, with bookings at both businesses. */
-export const DEMO_CUSTOMER_LOGIN = { email: 'cliente@exemplo.com', password: 'demo1234' }
 
 const DEMO_CUSTOMER: Customer = {
   name: 'Cliente Demonstração',
@@ -348,3 +344,5 @@ export function demoBookings(): StoredBooking[] {
   })
   return bookings
 }
+
+export { DEMO_CLINIC_LOGIN, DEMO_CUSTOMER_LOGIN, DEMO_LOGIN }
