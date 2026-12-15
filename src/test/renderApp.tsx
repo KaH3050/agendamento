@@ -47,7 +47,7 @@ export function renderApp({
   signedInAs = undefined as Role | undefined,
 } = {}) {
   const api = createMockApi({ bookings, signedInAs })
-  render(
+  const { unmount } = render(
     <MemoryRouter initialEntries={[path]}>
       <ApiProvider api={api}>
         <AuthProvider>
@@ -56,5 +56,5 @@ export function renderApp({
       </ApiProvider>
     </MemoryRouter>,
   )
-  return { api, user: userEvent.setup() }
+  return { api, user: userEvent.setup(), unmount }
 }

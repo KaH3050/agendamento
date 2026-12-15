@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import type userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { DEMO_BUSINESS, DEMO_CLINIC } from '../data/mockApi'
@@ -49,17 +49,22 @@ describe('public booking page', () => {
     ).toBeInTheDocument()
   })
 
-  it('does not offer days when the shop is closed or days in the past', async () => {
+  it('starts the week today and does not offer closed days or holidays', async () => {
     const { user } = renderApp()
     await user.click(await screen.findByRole('radio', { name: /Corte\s*30 min/ }))
 
+    // Today is Monday, when the shop is closed. Nothing before today is shown.
     const monday = await screen.findByRole('button', {
-      name: /segunda-feira, 14 de dezembro/,
+      name: 'segunda-feira, 14 de dezembro',
     })
-    expect(monday).toBeDisabled()
-    expect(screen.getByRole('button', { name: /sábado, 12 de dezembro/ })).toBeDisabled()
+    await waitFor(() => expect(monday).toBeDisabled())
+    expect(screen.queryByRole('button', { name: /domingo, 13 de dezembro/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Semana anterior' })).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Próxima semana' }))
+    expect(screen.getByText('21 a 27 de dezembro')).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: /sexta-feira, 25 de dezembro/ }),
+      screen.getByRole('button', { name: 'sexta-feira, 25 de dezembro' }),
     ).toBeDisabled()
   })
 
@@ -212,17 +217,29 @@ describe('public booking page', () => {
     expect(screen.getByLabelText('E-mail')).toHaveValue('ana@exemplo.com')
   })
 
-  it('keeps the chosen day and time when the calendar moves to another month', async () => {
+  it('keeps the chosen day and time when the strip moves to another week', async () => {
     const { user } = renderApp()
     await chooseHaircutOnTuesday(user)
     await user.click(screen.getByRole('radio', { name: '09:00' }))
     await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
 
-    await user.click(screen.getByRole('button', { name: 'Próximo mês' }))
-    expect(await screen.findByText('Janeiro de 2027')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Próxima semana' }))
+    expect(await screen.findByText('21 a 27 de dezembro')).toBeInTheDocument()
 
     expect(screen.getByRole('radio', { name: '09:00' })).toBeChecked()
     expect(screen.getByLabelText('Nome')).toHaveValue('Ana Souza')
+  })
+
+  it('wears the business look while open, and gives it back on leaving', async () => {
+    const { unmount } = renderApp({ path: '/clinica-sorriso' })
+    expect(
+      await screen.findByRole('heading', { name: 'Clínica Sorriso' }),
+    ).toBeInTheDocument()
+    expect(document.documentElement.dataset.theme).toBe('clinica')
+    // The status line is worked out from the hours: Monday 10:00, before lunch.
+    expect(screen.getByText('Aberto agora · pausa às 12h')).toBeInTheDocument()
+    unmount()
+    expect(document.documentElement.dataset.theme).toBeUndefined()
   })
 
   it('shows a clear message for a link that does not exist', async () => {

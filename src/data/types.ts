@@ -11,7 +11,16 @@ export interface Business {
   category: string
   address: string
   timeZone: string
+  /** One line under the name on the booking page. */
+  tagline?: string
+  /** A photo of the place, shown at the top of the booking page. */
+  coverUrl?: string
+  /** The booking page's look. Without one, it uses the system's own. */
+  theme?: BusinessTheme
 }
+
+/** The looks a business can pick for its booking page. */
+export type BusinessTheme = 'barbearia' | 'clinica'
 
 export interface Service {
   id: string
@@ -34,8 +43,6 @@ export interface Professional {
   bio: string
   /** Profile photo, if any. Without one, the initials are shown. */
   photoUrl?: string
-  /** The same photo without its background, for the card where the person rises out of the frame. */
-  cutoutUrl?: string
   /** Inactive professionals keep their past bookings but take no new ones. */
   active: boolean
 }
@@ -49,7 +56,7 @@ export type ProfessionalInput = Pick<
 /** What customers see of a professional: just who they are. */
 export type PublicProfessional = Pick<
   Professional,
-  'id' | 'name' | 'specialty' | 'bio' | 'photoUrl' | 'cutoutUrl'
+  'id' | 'name' | 'specialty' | 'bio' | 'photoUrl'
 >
 
 /** What the owner fills in to add or change a service. */

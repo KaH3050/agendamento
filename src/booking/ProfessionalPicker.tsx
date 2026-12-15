@@ -1,84 +1,126 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import type { PublicProfessional } from '../data/types'
+import { formatLongDate } from '../lib/format'
+import type { TeamSlot } from '../scheduling/team'
+import { addDays } from '../scheduling/time'
+import type { DateString } from '../scheduling/types'
 import { Avatar } from './Avatar'
+
+/** The first day with free times for someone, and the first few of them. */
+export interface NextFree {
+  date: DateString
+  slots: TeamSlot[]
+}
 
 interface ProfessionalPickerProps {
   professionals: PublicProfessional[]
   /** null means "no preference". */
   selectedId: string | null
   onSelect: (professionalId: string | null) => void
+  /**
+   * Keyed by professional id, and '' for "no preference". Missing while the
+   * agenda loads; null when nothing is free in the coming weeks.
+   */
+  nextFree: Map<string, NextFree | null>
+  today: DateString
+  /** Books straight from a time on a card. */
+  onPickSlot: (professionalId: string | null, date: DateString, start: number) => void
 }
 
-/**
- * The person without a background, standing in the card's frame. If there is
- * no cut-out (someone the owner just added) or it fails to load, the round
- * avatar takes its place.
- */
-function Portrait({ professional }: { professional: PublicProfessional }) {
-  const [failed, setFailed] = useState(false)
-  if (!professional.cutoutUrl || failed) {
-    return (
-      <span className="team-card__fallback">
-        <Avatar professional={professional} />
-      </span>
-    )
+function dayWord(date: DateString, today: DateString): string {
+  if (date === today) return 'hoje'
+  if (date === addDays(today, 1)) return 'amanhã'
+  return formatLongDate(date)
+}
+
+interface NextTimesProps {
+  next: NextFree | null | undefined
+  today: DateString
+  who: string
+  onPick: (date: DateString, start: number) => void
+}
+
+/** "Próximo horário: amanhã" and the first free times, each one a shortcut. */
+function NextTimes({ next, today, who, onPick }: NextTimesProps) {
+  if (next === undefined) return <p className="pro__next-label">Procurando horários…</p>
+  if (next === null) {
+    return <p className="pro__next-label">Sem horários livres nas próximas semanas</p>
   }
+  const day = dayWord(next.date, today)
   return (
-    <img
-      className="team-card__person"
-      src={professional.cutoutUrl}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      onError={() => setFailed(true)}
-    />
+    <div className="pro__next">
+      <p className="pro__next-label">
+        Próximo horário: <strong>{day}</strong>
+      </p>
+      <div className="pro__chips">
+        {next.slots.map((slot) => (
+          <button
+            key={slot.start.getTime()}
+            type="button"
+            className="chip"
+            aria-label={`Agendar ${who} ${day}, às ${slot.label}`}
+            onClick={() => onPick(next.date, slot.start.getTime())}
+          >
+            {slot.label}
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
 /**
- * One card per person, plus "no preference" first. Under the cards are native
- * radio buttons, so arrow keys and screen readers work as before. Each radio is
- * named by the person's name alone; the specialty and the bio are read as its
- * description.
+ * Who to book with. Each person's card says when they are next free, so the
+ * customer can book in one tap, or pick the person and then any day.
+ * The radios underneath are native, so keyboards and screen readers work.
  */
 export function ProfessionalPicker({
   professionals,
   selectedId,
   onSelect,
+  nextFree,
+  today,
+  onPickSlot,
 }: ProfessionalPickerProps) {
   const id = useId()
 
   return (
-    <fieldset className="team-picker">
+    <fieldset className="pros">
       <legend className="visually-hidden">Profissional</legend>
 
-      <label className="team-card team-card--any">
-        <input
-          type="radio"
-          name="professional"
-          value=""
-          className="visually-hidden"
-          checked={selectedId === null}
-          aria-labelledby={`${id}-any-name`}
-          aria-describedby={`${id}-any-note`}
-          onChange={() => onSelect(null)}
-        />
-        <span className="team-card__stage" aria-hidden="true">
-          <span className="team-card__faces">
+      <div className={selectedId === null ? 'pro is-selected' : 'pro'}>
+        <label className="pro__main">
+          <input
+            type="radio"
+            name="professional"
+            value=""
+            className="visually-hidden"
+            checked={selectedId === null}
+            aria-labelledby={`${id}-any-name`}
+            aria-describedby={`${id}-any-note`}
+            onChange={() => onSelect(null)}
+          />
+          <span className="pro__faces" aria-hidden="true">
             {professionals.slice(0, 3).map((professional) => (
               <Avatar key={professional.id} professional={professional} size="small" />
             ))}
           </span>
-        </span>
-        <span className="team-card__text">
-          <span id={`${id}-any-name`} className="team-card__name">
-            Sem preferência
+          <span className="pro__text">
+            <span id={`${id}-any-name`} className="pro__name">
+              Sem preferência
+            </span>
+            <span id={`${id}-any-note`} className="pro__specialty">
+              Quem estiver livre. Mostra mais horários.
+            </span>
           </span>
-          <span id={`${id}-any-note`} className="team-card__specialty">
-            Mostra mais horários
-          </span>
-        </span>
-      </label>
+        </label>
+        <NextTimes
+          next={nextFree.get('')}
+          today={today}
+          who="com quem estiver livre"
+          onPick={(date, start) => onPickSlot(null, date, start)}
+        />
+      </div>
 
       {professionals.map((professional) => {
         const base = `${id}-${professional.id}`
@@ -88,40 +130,45 @@ export function ProfessionalPicker({
         ]
           .filter(Boolean)
           .join(' ')
+        const isSelected = selectedId === professional.id
 
         return (
-          <label key={professional.id} className="team-card">
-            <input
-              type="radio"
-              name="professional"
-              value={professional.id}
-              className="visually-hidden"
-              checked={selectedId === professional.id}
-              aria-labelledby={`${base}-name`}
-              aria-describedby={described || undefined}
-              onChange={() => onSelect(professional.id)}
+          <div key={professional.id} className={isSelected ? 'pro is-selected' : 'pro'}>
+            <label className="pro__main">
+              <input
+                type="radio"
+                name="professional"
+                value={professional.id}
+                className="visually-hidden"
+                checked={isSelected}
+                aria-labelledby={`${base}-name`}
+                aria-describedby={described || undefined}
+                onChange={() => onSelect(professional.id)}
+              />
+              <Avatar professional={professional} />
+              <span className="pro__text">
+                <span id={`${base}-name`} className="pro__name">
+                  {professional.name}
+                </span>
+                {professional.specialty && (
+                  <span id={`${base}-specialty`} className="pro__specialty">
+                    {professional.specialty}
+                  </span>
+                )}
+                {professional.bio && (
+                  <span id={`${base}-bio`} className="pro__bio">
+                    {professional.bio}
+                  </span>
+                )}
+              </span>
+            </label>
+            <NextTimes
+              next={nextFree.get(professional.id)}
+              today={today}
+              who={`com ${professional.name}`}
+              onPick={(date, start) => onPickSlot(professional.id, date, start)}
             />
-            <span className="team-card__stage">
-              <span className="team-card__figure" aria-hidden="true">
-                <Portrait professional={professional} />
-              </span>
-              {professional.bio && (
-                <span id={`${base}-bio`} className="team-card__bio">
-                  {professional.bio}
-                </span>
-              )}
-            </span>
-            <span className="team-card__text">
-              <span id={`${base}-name`} className="team-card__name">
-                {professional.name}
-              </span>
-              {professional.specialty && (
-                <span id={`${base}-specialty`} className="team-card__specialty">
-                  {professional.specialty}
-                </span>
-              )}
-            </span>
-          </label>
+          </div>
         )
       })}
     </fieldset>

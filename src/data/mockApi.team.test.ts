@@ -47,7 +47,6 @@ describe('mock back end: professionals', () => {
       specialty: expect.any(String),
       bio: expect.any(String),
       photoUrl: '/team/pro-joao.webp',
-      cutoutUrl: '/team/pro-joao-cutout.webp',
     })
     // The public list never says who is off the agenda, or which business they belong to.
     expect(barbers[0]).not.toHaveProperty('active')

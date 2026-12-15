@@ -122,13 +122,6 @@ h3 {
 }
 
 /* ---------- Booking ---------- */
-.booking__header {
-  display: grid;
-  gap: 0.5rem;
-  margin-bottom: 2.5rem;
-}
-
-.booking__header h1,
 .details h1 {
   font-size: clamp(2.25rem, 7vw, 3.5rem);
   font-weight: 700;
@@ -309,198 +302,6 @@ fieldset {
 
 .choice__price {
   white-space: nowrap;
-}
-
-/* ---------- Calendar ---------- */
-.calendar {
-  padding: 1rem;
-  background: var(--paper);
-  border-radius: var(--radius-panel);
-}
-
-.calendar__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.75rem;
-}
-
-.calendar__title {
-  font-weight: 600;
-}
-
-.icon-button {
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
-}
-
-/* Hover only where there is a mouse, so taps on phones do not leave it stuck. */
-@media (hover: hover) {
-  .icon-button:hover:not(:disabled) {
-    background: var(--desk);
-  }
-}
-
-.icon-button:disabled {
-  color: var(--rule);
-}
-
-.calendar__grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 0.25rem;
-  text-align: center;
-}
-
-.calendar__weekday {
-  padding-bottom: 0.25rem;
-  color: var(--muted);
-  font-size: 0.875rem;
-  text-decoration: none;
-}
-
-.calendar__day {
-  justify-self: center;
-  width: 100%;
-  max-width: 2.75rem;
-  aspect-ratio: 1;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .calendar__day:hover:not(:disabled, [aria-pressed='true']) {
-    background: var(--ink-wash);
-  }
-}
-
-.calendar__day:disabled {
-  color: var(--faint);
-  font-weight: 400;
-}
-
-.calendar__day[data-today] {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.25em;
-}
-
-.calendar__day[aria-pressed='true'] {
-  background: var(--ink);
-  color: var(--on-accent);
-}
-
-/* ---------- Agenda (free times on a ruled page) ---------- */
-.agenda,
-.agenda-placeholder {
-  padding: 0 1rem 0.75rem;
-  background: var(--paper);
-  border-radius: var(--radius-panel);
-}
-
-.agenda__date {
-  float: left; /* puts the legend inside the panel's padding like a normal block */
-  width: 100%;
-  padding: 1rem 0 0.75rem;
-  border-bottom: 1px solid var(--rule-strong);
-  font-weight: 600;
-}
-
-.agenda__lines {
-  clear: both;
-  columns: 2 8rem;
-  column-gap: 1.5rem;
-}
-
-/* An empty ruled page that waits for a choice. Only useful next to the calendar. */
-.agenda-placeholder {
-  display: none;
-  min-height: 18rem;
-  padding-top: 1rem;
-  background:
-    repeating-linear-gradient(
-        to bottom,
-        transparent 0 calc(3rem - 1px),
-        var(--rule) calc(3rem - 1px) 3rem
-      )
-      content-box,
-    var(--paper);
-  color: var(--muted);
-}
-
-/* Text sits on the ruled lines, like handwriting in the book. */
-.agenda-placeholder p {
-  line-height: 3rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.agenda-placeholder__title {
-  color: var(--text);
-  font-weight: 600;
-}
-
-@media (min-width: 60rem) {
-  .agenda-placeholder {
-    display: block;
-    margin-top: 2.875rem; /* lines up with the panels under the step headings */
-  }
-}
-
-.agenda__date::first-letter {
-  text-transform: uppercase;
-}
-
-.agenda__line {
-  break-inside: avoid;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  height: 3rem;
-  border-bottom: 1px solid var(--rule);
-  cursor: pointer;
-}
-
-.agenda__time {
-  font-size: 1.125rem;
-}
-
-@media (hover: hover) {
-  .agenda__line:hover .agenda__time {
-    color: var(--ink);
-  }
-}
-
-.agenda__line:has(input:checked) .agenda__time {
-  color: var(--ink);
-  font-weight: 700;
-}
-
-/* The chosen time gets a pen stroke across the rest of the line. */
-.agenda__line:has(input:checked)::after {
-  content: '';
-  flex: 1;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--ink);
-  transform-origin: left;
-  animation: pen-stroke 240ms ease-out;
-}
-
-@keyframes pen-stroke {
-  from {
-    transform: scaleX(0);
-  }
 }
 
 /* ---------- Form ---------- */
@@ -1759,219 +1560,646 @@ a.secondary-button {
   font-size: 0.9375rem;
 }
 
-/* ---------- Team picker: the person rises out of the card's frame ---------- */
+/* ---------- Business themes ---------- */
+/*
+ * The booking page belongs to the business, so it takes the business's look.
+ * A theme only swaps tokens: every component already reads them.
+ * Colours are taken from each place's own photo.
+ */
+:root[data-theme='barbearia'] {
+  /* Lime plaster walls, oxblood leather chairs, plants by the window. */
+  --desk: #e9e5dd;
+  --paper: #f6f3ee;
+  --field: #fffdf9;
+  --rule: #d9d2c5;
+  --rule-strong: #bdb3a2;
+  --text: #1f1a16;
+  --muted: #5a5048;
+  --faint: #6c6259;
+  --ink: #2f5d46;
+  --ink-dark: #244a37;
+  --ink-wash: rgb(47 93 70 / 0.1);
+  --orange: #7a2b22;
+  --orange-hi: #8f362b;
+  --on-accent: #fffaf3;
+  --danger: #a32d1f;
+  /* A condensed face, like the lettering on a shop window. */
+  --font-head: 'Big Shoulders Display Variable', 'Inter Variable', system-ui, sans-serif;
+  color-scheme: light;
+}
 
-/* Phones: a strip of cards to swipe sideways, one and a bit on screen. */
-.team-picker {
+:root[data-theme='clinica'] {
+  /* White walls, a sage accent wall and light oak. */
+  --desk: #eef3f2;
+  --paper: #ffffff;
+  --field: #ffffff;
+  --rule: #d8e2e0;
+  --rule-strong: #b7c8c5;
+  --text: #11231f;
+  --muted: #4a5d59;
+  --faint: #5d706c;
+  --ink: #1d6e61;
+  --ink-dark: #155247;
+  --ink-wash: rgb(29 110 97 / 0.09);
+  --orange: #173f5f;
+  --orange-hi: #1f5079;
+  --on-accent: #ffffff;
+  --danger: #b3261e;
+  /* Rounded and calm. */
+  --font-head: 'Figtree Variable', 'Inter Variable', system-ui, sans-serif;
+  color-scheme: light;
+}
+
+:root[data-theme='barbearia'] .step h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+:root[data-theme='clinica'] .step h2 {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+/* ---------- Venue: the top of the booking page ---------- */
+.venue {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: min(15rem, 72%);
-  gap: 0.75rem;
-  margin: 0 -1rem;
-  /* Room above for the heads, and on the sides so the first and last card can centre. */
-  padding: 0.5rem 1rem 0.75rem;
-  border: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 1rem;
-  scrollbar-width: none;
+  gap: 1.5rem;
+  margin-bottom: 3rem;
 }
 
-.team-picker::-webkit-scrollbar {
-  display: none;
-}
-
-/* Wider screens: every card side by side, no scrolling. */
-@media (min-width: 36rem) {
-  .team-picker {
-    grid-auto-flow: row;
-    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-    margin: 0;
-    padding: 0.5rem 0 0;
-    overflow: visible;
+@media (min-width: 60rem) {
+  .venue {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: end;
   }
 }
 
-.team-card {
-  --frame-top: 24%;
+.venue__cover {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  aspect-ratio: 16 / 9;
+  background: var(--paper);
+}
+
+/* On phones the photo runs edge to edge, like the top of an app. */
+@media (max-width: 35.99rem) {
+  .venue__cover {
+    margin: -2rem -1.25rem 0;
+    border-radius: 0;
+  }
+}
+
+.venue__cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.venue__cover figcaption {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 0.6875rem;
+}
+
+.venue__body {
   display: grid;
   gap: 0.75rem;
-  scroll-snap-align: start;
+  align-content: end;
+}
+
+.venue__category {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.venue__name {
+  font-family: var(--font-head);
+  font-size: clamp(2.5rem, 7vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+:root[data-theme='barbearia'] .venue__name {
+  font-size: clamp(3rem, 10vw, 5rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: 0;
+}
+
+.venue__tagline {
+  max-width: 34ch;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.venue__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.venue__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.venue__status::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+.venue__status.is-open::before {
+  background: #2e8b57;
+  box-shadow: 0 0 0 3px rgb(46 139 87 / 0.2);
+}
+
+.venue__hours summary {
+  width: fit-content;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
-/*
- * The stage is taller than the frame. The frame is its lower part; the space
- * above is where the head goes when the person rises. overflow: hidden cuts
- * the picture at the bottom and the sides only, so the head is free on top.
- */
-.team-card__stage {
-  position: relative;
+.venue__hours ul {
   display: grid;
-  aspect-ratio: 3 / 4;
-  overflow: hidden;
-  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
+  gap: 0.375rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
 }
 
-.team-card__stage::before {
-  content: '';
-  position: absolute;
-  inset: var(--frame-top) 0 0;
+.venue__hours li {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.75rem;
+}
+
+.venue__hours li span:first-child {
+  font-weight: 600;
+}
+
+/* Plain words here: the label style of the KYNEX panel is not this page's. */
+.venue .demo-note {
+  font-family: var(--font-body);
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--faint);
+}
+
+/* Services: a bordered list on the page colour, like a printed price list. */
+:root[data-theme] .choice-list {
+  border: 1px solid var(--rule);
+}
+
+/* ---------- Professionals ---------- */
+.pros {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pro {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1rem;
   border: 1px solid var(--rule);
   border-radius: var(--radius-panel);
-  background:
-    radial-gradient(120% 80% at 50% 100%, rgb(2 151 222 / 0.22), transparent 70%),
-    linear-gradient(180deg, var(--paper), var(--field));
+  background: var(--paper);
   transition:
-    border-color 0.2s,
-    background-color 0.2s;
+    border-color 0.15s,
+    box-shadow 0.15s;
 }
 
-.team-card__figure {
-  position: absolute;
-  inset: auto 0 0;
-  display: grid;
-  justify-items: center;
-}
-
-.team-card__person {
-  display: block;
-  width: 100%;
-  height: auto;
-  /* Grows from the feet, so the shoulders stay put and only the head goes up. */
-  transform-origin: 50% 100%;
-  transform: translateY(4%) scale(0.94);
-  filter: drop-shadow(0 0.75rem 1rem rgb(0 0 0 / 0.55));
-  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.team-card__fallback {
-  display: grid;
-  height: calc(100% - var(--frame-top));
-  place-items: center;
-  margin-top: var(--frame-top);
-}
-
-.team-card__figure:has(.team-card__fallback) {
-  inset: 0;
-}
-
-/* The bio sits over the bottom of the picture, on a dark fade. */
-.team-card__bio {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 2rem 0.75rem 0.75rem;
-  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
-  background: linear-gradient(180deg, transparent, rgb(2 7 10 / 0.94) 2rem);
-  color: var(--text);
-  font-size: 0.75rem;
-  line-height: 1.4;
-  opacity: 0;
-  transform: translateY(0.5rem);
-  transition:
-    opacity 0.25s,
-    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.team-card__text {
-  display: grid;
-  gap: 0.125rem;
-  padding-inline: 0.25rem;
-}
-
-.team-card__name {
-  font-weight: 600;
-  line-height: 1.25;
-  transition: color 0.2s;
-}
-
-.team-card__specialty {
-  color: var(--muted);
-  font-size: 0.8125rem;
-  line-height: 1.35;
-}
-
-/* "No preference": the team's faces in the middle of the frame. */
-.team-card__faces {
-  position: absolute;
-  inset: var(--frame-top) 0 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.team-card__faces .avatar + .avatar {
-  margin-left: -0.75rem;
-}
-
-/* Chosen: a blue frame, the name in blue, the person risen and the bio shown. */
-.team-card:has(input:checked) .team-card__stage::before {
+.pro.is-selected {
   border-color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--ink);
 }
 
-.team-card:has(input:checked) .team-card__name {
+.pro__main {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.875rem;
+  align-items: start;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.pro__main:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.pro__text {
+  display: grid;
+  gap: 0.125rem;
+}
+
+.pro__name {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+.pro.is-selected .pro__name {
   color: var(--ink);
 }
 
-.team-card:has(input:checked) .team-card__person {
-  transform: translateY(0) scale(1.16);
+.pro__specialty {
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
-.team-card:has(input:checked) .team-card__bio {
-  opacity: 1;
-  transform: none;
+.pro__bio {
+  margin-top: 0.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
 }
 
-/* Mouse users get the same lift as a preview while they hover. */
+.pro__faces {
+  display: flex;
+  align-items: center;
+  height: 3.5rem;
+}
+
+.pro__faces .avatar + .avatar {
+  margin-left: -0.75rem;
+}
+
+.pro__next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--rule-strong);
+}
+
+.pro__next-label {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.pro__next-label strong {
+  color: var(--text);
+}
+
+/* .pro > .pro__next-label: the "looking" and "nothing free" lines get the same rule. */
+.pro > .pro__next-label {
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--rule-strong);
+}
+
+.pro__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.chip {
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--field);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
 @media (hover: hover) {
-  .team-card:hover .team-card__stage::before {
-    border-color: var(--rule-strong);
-  }
-
-  .team-card:hover .team-card__person {
-    transform: translateY(0) scale(1.16);
-  }
-
-  .team-card:hover .team-card__bio {
-    opacity: 1;
-    transform: none;
+  .chip:hover {
+    border-color: var(--ink);
+    color: var(--ink);
   }
 }
 
-.team-card:has(input:focus-visible) .team-card__stage::before {
-  outline: 2px solid var(--orange);
-  outline-offset: 3px;
+.chip:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .team-card__person,
-  .team-card__bio {
-    transition: none;
+/* ---------- Week strip ---------- */
+.week {
+  padding: 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-panel);
+  background: var(--paper);
+}
+
+.week__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.week__range {
+  font-weight: 600;
+}
+
+.week__nav {
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--field);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.week__nav:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.week__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week__day {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  width: 100%;
+  padding: 0.5rem 0.125rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--field);
+  cursor: pointer;
+}
+
+.week__weekday {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.week__date {
+  font-family: var(--font-head);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.week__count {
+  color: var(--ink);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.week__dash {
+  display: none;
+}
+
+@media (max-width: 29.99rem) {
+  .week__word {
+    display: none;
+  }
+
+  .week__dash {
+    display: inline;
   }
 }
 
+.week__day:disabled {
+  border-color: transparent;
+  background: transparent;
+  cursor: not-allowed;
+}
+
+.week__day:disabled .week__date,
+.week__day:disabled .week__count {
+  color: var(--faint);
+}
+
+.week__day[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.week__day[aria-pressed='true'] span {
+  color: var(--on-accent);
+}
+
+@media (hover: hover) {
+  .week__day:not(:disabled, [aria-pressed='true']):hover {
+    border-color: var(--ink);
+  }
+}
+
+.week__day:focus-visible,
+.week__nav:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* ---------- Free times ---------- */
+.times {
+  display: grid;
+  gap: 1rem;
+}
+
+.times__date {
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+}
+
+.times__date::first-letter {
+  text-transform: uppercase;
+}
+
+.times__group {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.times__period {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.times__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+  gap: 0.5rem;
+}
+
+.times__slot {
+  position: relative;
+  display: grid;
+}
+
+/* The radio covers the whole button, invisible: the label is what is seen. */
+.times__slot input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.times__slot span {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--field);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .times__slot:hover span {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+}
+
+.times__slot:has(input:checked) span {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-accent);
+}
+
+.times__slot:has(input:focus-visible) span {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* Wide screens: the right column waits for a service. */
+.agenda-placeholder {
+  display: none;
+}
+
+@media (min-width: 60rem) {
+  .agenda-placeholder {
+    display: grid;
+    gap: 0.25rem;
+    margin-top: 3.25rem;
+    padding: 1.5rem;
+    border: 1px dashed var(--rule-strong);
+    border-radius: var(--radius-panel);
+    color: var(--muted);
+  }
+}
+
+.agenda-placeholder__title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- Phone bar: the choice so far and the next step ---------- */
+.booking-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--rule);
+  background: var(--paper);
+  box-shadow: 0 -0.5rem 1.5rem rgb(0 0 0 / 0.08);
+}
+
+.booking-bar__summary {
+  display: grid;
+  min-width: 0;
+}
+
+.booking-bar__main,
+.booking-bar__sub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.booking-bar__main {
+  font-weight: 700;
+}
+
+.booking-bar__sub {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.booking-bar__action {
+  flex: none;
+  margin-left: auto;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--orange);
+  color: var(--on-accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Leaves room so the bar never hides the end of the page. */
+.booking:has(.booking-bar) {
+  padding-bottom: 5rem;
+}
+
+@media (min-width: 60rem) {
+  .booking-bar {
+    display: none;
+  }
+
+  .booking:has(.booking-bar) {
+    padding-bottom: 0;
+  }
+}
+
+/* ---------- Avatars ---------- */
 .avatar {
   display: grid;
   place-items: center;
   flex: none;
   overflow: hidden;
   border-radius: 50%;
-  background: linear-gradient(135deg, #00c4fe, #078ef2);
+  background: var(--ink);
 }
 
 .avatar--large {
-  width: 4.5rem;
-  height: 4.5rem;
-  box-shadow:
-    0 0 0 2px var(--paper),
-    0 0 0 3px var(--rule-strong);
+  width: 3.5rem;
+  height: 3.5rem;
 }
 
 .avatar--small {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.25rem;
+  height: 2.25rem;
   box-shadow: 0 0 0 2px var(--paper);
 }
 
@@ -1988,16 +2216,14 @@ a.secondary-button {
 }
 
 .avatar--large .avatar__initials {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
 }
 
 .avatar--small .avatar__initials {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
-/* Honesty note under the team: the people and photos are made up, like the rest of the demo. */
-.team-picker__credit {
-  margin-top: 0.5rem;
-  color: var(--faint);
-  font-size: 0.8125rem;
+/* The KYNEX glow behind the page is not part of a business's look. */
+:root[data-theme] body {
+  background: var(--desk);
 }

@@ -56,6 +56,9 @@ export const DEMO_BUSINESS: Business = {
   category: 'Barbearia',
   address: 'Rua Exemplo, 120, São Paulo, SP',
   timeZone: TIME_ZONE,
+  tagline: 'Corte na tesoura e na máquina, barba na toalha quente.',
+  coverUrl: '/covers/barbearia.webp',
+  theme: 'barbearia',
 }
 
 export const DEMO_LOGIN = { email: 'dono@exemplo.com', password: 'demo1234' }
@@ -96,6 +99,9 @@ export const DEMO_CLINIC: Business = {
   category: 'Odontologia',
   address: 'Avenida Exemplo, 455, sala 12, São Paulo, SP',
   timeZone: TIME_ZONE,
+  tagline: 'Clínica geral e estética dental, com atendimento sem pressa.',
+  coverUrl: '/covers/clinica.webp',
+  theme: 'clinica',
 }
 
 export const DEMO_CLINIC_LOGIN = { email: 'clinica@exemplo.com', password: 'demo1234' }
@@ -166,7 +172,6 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
         specialty: 'Barbeiro, especialista em degradê',
         bio: 'Nove anos de tesoura e máquina. Gosta de cortes clássicos com acabamento bem marcado.',
         photoUrl: '/team/pro-joao.webp',
-        cutoutUrl: '/team/pro-joao-cutout.webp',
       },
       {
         id: 'pro-pedro',
@@ -174,7 +179,6 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
         specialty: 'Barbeiro, cortes infantis e cacheados',
         bio: 'Paciente com os pequenos e craque em cabelo cacheado. Explica cada passo antes de começar.',
         photoUrl: '/team/pro-pedro.webp',
-        cutoutUrl: '/team/pro-pedro-cutout.webp',
       },
     ].map((p) => ({ ...p, businessId: DEMO_BUSINESS.id, active: true })),
     workingHours: DEMO_WORKING_HOURS,
@@ -207,7 +211,6 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
         specialty: 'Cirurgiã-dentista, clínica geral',
         bio: 'Cuida de prevenção e restaurações. Atende com calma quem tem receio de dentista.',
         photoUrl: '/team/pro-ana.webp',
-        cutoutUrl: '/team/pro-ana-cutout.webp',
       },
       {
         id: 'pro-paulo',
@@ -215,7 +218,6 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
         specialty: 'Cirurgião-dentista, estética dental',
         bio: 'Faz clareamentos e restaurações estéticas. Mostra o plano de tratamento antes de cada sessão.',
         photoUrl: '/team/pro-paulo.webp',
-        cutoutUrl: '/team/pro-paulo-cutout.webp',
       },
     ].map((p) => ({ ...p, businessId: DEMO_CLINIC.id, active: true })),
     workingHours: CLINIC_WORKING_HOURS,
