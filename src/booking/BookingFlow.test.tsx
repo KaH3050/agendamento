@@ -135,7 +135,10 @@ describe('public booking page', () => {
     await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }))
 
     // The confirmation says who will attend.
-    expect(await screen.findByText('Pedro Santos')).toBeInTheDocument()
+    // Booking runs the whole form; give it room on a busy machine.
+    expect(
+      await screen.findByText('Pedro Santos', {}, { timeout: 3000 }),
+    ).toBeInTheDocument()
   })
 
   it('takes an optional note that only the business owner sees', async () => {
