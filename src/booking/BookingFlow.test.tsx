@@ -126,7 +126,8 @@ describe('public booking page', () => {
     // João has 09:00, but Pedro is free.
     const agenda = screen.getByRole('group', { name: 'terça-feira, 15 de dezembro' })
     await user.click(within(agenda).getByRole('radio', { name: '09:00' }))
-    expect(screen.getByText('Quem estiver livre')).toBeInTheDocument()
+    // In the summary above the form.
+    expect(screen.getByText('Quem estiver livre', { selector: 'dd' })).toBeInTheDocument()
 
     await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
     await user.type(screen.getByLabelText('Telefone com DDD'), '11912345678')

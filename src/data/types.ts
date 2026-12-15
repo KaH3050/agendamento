@@ -43,6 +43,8 @@ export interface Professional {
   bio: string
   /** Profile photo, if any. Without one, the initials are shown. */
   photoUrl?: string
+  /** A larger photo in portrait (4:5), for the professional shown in the spotlight. */
+  portraitUrl?: string
   /** Inactive professionals keep their past bookings but take no new ones. */
   active: boolean
 }
@@ -56,7 +58,7 @@ export type ProfessionalInput = Pick<
 /** What customers see of a professional: just who they are. */
 export type PublicProfessional = Pick<
   Professional,
-  'id' | 'name' | 'specialty' | 'bio' | 'photoUrl'
+  'id' | 'name' | 'specialty' | 'bio' | 'photoUrl' | 'portraitUrl'
 >
 
 /** What the owner fills in to add or change a service. */

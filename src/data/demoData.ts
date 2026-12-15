@@ -172,6 +172,7 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
         specialty: 'Barbeiro, especialista em degradê',
         bio: 'Nove anos de tesoura e máquina. Gosta de cortes clássicos com acabamento bem marcado.',
         photoUrl: '/team/pro-joao.webp',
+        portraitUrl: '/team/pro-joao-portrait.webp',
       },
       {
         id: 'pro-pedro',
@@ -179,6 +180,7 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
         specialty: 'Barbeiro, cortes infantis e cacheados',
         bio: 'Paciente com os pequenos e craque em cabelo cacheado. Explica cada passo antes de começar.',
         photoUrl: '/team/pro-pedro.webp',
+        portraitUrl: '/team/pro-pedro-portrait.webp',
       },
     ].map((p) => ({ ...p, businessId: DEMO_BUSINESS.id, active: true })),
     workingHours: DEMO_WORKING_HOURS,
@@ -211,6 +213,7 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
         specialty: 'Cirurgiã-dentista, clínica geral',
         bio: 'Cuida de prevenção e restaurações. Atende com calma quem tem receio de dentista.',
         photoUrl: '/team/pro-ana.webp',
+        portraitUrl: '/team/pro-ana-portrait.webp',
       },
       {
         id: 'pro-paulo',
@@ -218,6 +221,7 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
         specialty: 'Cirurgião-dentista, estética dental',
         bio: 'Faz clareamentos e restaurações estéticas. Mostra o plano de tratamento antes de cada sessão.',
         photoUrl: '/team/pro-paulo.webp',
+        portraitUrl: '/team/pro-paulo-portrait.webp',
       },
     ].map((p) => ({ ...p, businessId: DEMO_CLINIC.id, active: true })),
     workingHours: CLINIC_WORKING_HOURS,

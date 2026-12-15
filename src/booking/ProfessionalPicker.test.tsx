@@ -49,9 +49,11 @@ describe('ProfessionalPicker', () => {
     expect(screen.getByRole('radio', { name: 'Sem preferência' })).toBeChecked()
   })
 
-  it('shows when each person is next free, and books from a tap on a time', () => {
-    const props = renderPicker()
-    expect(screen.getAllByText('amanhã')).toHaveLength(2)
+  it('presents the chosen person, and books from a tap on one of their times', () => {
+    const props = renderPicker({ selectedId: 'pro-ana' })
+    expect(screen.getByRole('heading', { name: 'Dra. Ana Lima' })).toBeInTheDocument()
+    expect(screen.getByText('Atende com calma.')).toBeInTheDocument()
+    expect(screen.getByText('amanhã')).toBeInTheDocument()
     fireEvent.click(
       screen.getByRole('button', { name: 'Agendar com Dra. Ana Lima amanhã, às 09:30' }),
     )
@@ -62,16 +64,28 @@ describe('ProfessionalPicker', () => {
     )
   })
 
-  it('says so when someone has nothing free, and while it is still looking', () => {
-    renderPicker({
-      professionals: [ana, newcomer],
-      nextFree: new Map([['pro-ana', null]]),
-    })
+  it('presents the whole team for no preference', () => {
+    renderPicker()
+    expect(
+      screen.getByRole('heading', { name: 'Quem estiver livre' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', {
+        name: 'Agendar com quem estiver livre amanhã, às 09:00',
+      }),
+    ).toBeInTheDocument()
+  })
+
+  it('says so when someone has nothing free', () => {
+    renderPicker({ selectedId: 'pro-ana', nextFree: new Map([['pro-ana', null]]) })
     expect(
       screen.getByText('Sem horários livres nas próximas semanas'),
     ).toBeInTheDocument()
-    // Nothing known yet for "no preference" and the newcomer.
-    expect(screen.getAllByText('Procurando horários…')).toHaveLength(2)
+  })
+
+  it('says it is looking while the agenda loads', () => {
+    renderPicker({ nextFree: new Map() })
+    expect(screen.getByText('Procurando horários…')).toBeInTheDocument()
   })
 
   it('shows initials for someone with no photo, and no empty description', () => {
@@ -79,8 +93,8 @@ describe('ProfessionalPicker', () => {
     const radio = screen.getByRole('radio', { name: 'Lucas Prado' })
     expect(radio).toBeChecked()
     expect(radio).not.toHaveAttribute('aria-describedby')
-    // Once in the "no preference" faces, once in Lucas's own card.
-    expect(screen.getAllByText('LP')).toHaveLength(2)
+    // In the no-preference tab, in Lucas's own tab, and in place of his portrait.
+    expect(screen.getAllByText('LP')).toHaveLength(3)
   })
 
   it('reports the choice, and null for no preference', () => {

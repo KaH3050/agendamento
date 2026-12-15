@@ -23,7 +23,7 @@ interface ProfessionalPickerProps {
    */
   nextFree: Map<string, NextFree | null>
   today: DateString
-  /** Books straight from a time on a card. */
+  /** Books straight from a time in the spotlight. */
   onPickSlot: (professionalId: string | null, date: DateString, start: number) => void
 }
 
@@ -42,17 +42,20 @@ interface NextTimesProps {
 
 /** "Próximo horário: amanhã" and the first free times, each one a shortcut. */
 function NextTimes({ next, today, who, onPick }: NextTimesProps) {
-  if (next === undefined) return <p className="pro__next-label">Procurando horários…</p>
+  if (next === undefined)
+    return <p className="spotlight__next-label">Procurando horários…</p>
   if (next === null) {
-    return <p className="pro__next-label">Sem horários livres nas próximas semanas</p>
+    return (
+      <p className="spotlight__next-label">Sem horários livres nas próximas semanas</p>
+    )
   }
   const day = dayWord(next.date, today)
   return (
-    <div className="pro__next">
-      <p className="pro__next-label">
+    <div className="spotlight__next">
+      <p className="spotlight__next-label">
         Próximo horário: <strong>{day}</strong>
       </p>
-      <div className="pro__chips">
+      <div className="spotlight__chips">
         {next.slots.map((slot) => (
           <button
             key={slot.start.getTime()}
@@ -69,10 +72,76 @@ function NextTimes({ next, today, who, onPick }: NextTimesProps) {
   )
 }
 
+/** A big portrait in an offset frame, with the name on a tag over its corner. */
+function Portrait({ professional }: { professional: PublicProfessional }) {
+  return (
+    <figure className="spotlight__figure" aria-hidden="true">
+      <div className="spotlight__frame">
+        {professional.portraitUrl ? (
+          <img
+            src={professional.portraitUrl}
+            alt=""
+            width={640}
+            height={800}
+            decoding="async"
+          />
+        ) : (
+          <div className="spotlight__no-photo">
+            <Avatar professional={professional} />
+          </div>
+        )}
+      </div>
+      <figcaption className="spotlight__tag">
+        <span className="spotlight__tag-name">{professional.name}</span>
+        {professional.specialty && (
+          <span className="spotlight__tag-role">{professional.specialty}</span>
+        )}
+      </figcaption>
+    </figure>
+  )
+}
+
+/** "No preference": the team side by side in the same frame. */
+function TeamPortrait({ professionals }: { professionals: PublicProfessional[] }) {
+  const shown = professionals.slice(0, 3)
+  return (
+    <figure className="spotlight__figure" aria-hidden="true">
+      <div
+        className="spotlight__frame spotlight__frame--team"
+        style={{ gridTemplateColumns: `repeat(${shown.length}, 1fr)` }}
+      >
+        {shown.map((professional) =>
+          professional.portraitUrl ? (
+            <img
+              key={professional.id}
+              src={professional.portraitUrl}
+              alt=""
+              width={640}
+              height={800}
+              decoding="async"
+            />
+          ) : (
+            <div key={professional.id} className="spotlight__no-photo">
+              <Avatar professional={professional} />
+            </div>
+          ),
+        )}
+      </div>
+      <figcaption className="spotlight__tag">
+        <span className="spotlight__tag-name">Toda a equipe</span>
+        <span className="spotlight__tag-role">Quem estiver livre no horário</span>
+      </figcaption>
+    </figure>
+  )
+}
+
 /**
- * Who to book with. Each person's card says when they are next free, so the
- * customer can book in one tap, or pick the person and then any day.
- * The radios underneath are native, so keyboards and screen readers work.
+ * Who to book with. Tabs at the top choose; the spotlight below presents the
+ * chosen person: a few words on the left, their portrait on the right, and
+ * their next free times to book in one tap.
+ *
+ * The tabs are native radio buttons, so arrow keys and screen readers work.
+ * Each is named by the person's name and described by specialty and bio.
  */
 export function ProfessionalPicker({
   professionals,
@@ -83,94 +152,103 @@ export function ProfessionalPicker({
   onPickSlot,
 }: ProfessionalPickerProps) {
   const id = useId()
+  const selected = professionals.find((p) => p.id === selectedId) ?? null
 
   return (
-    <fieldset className="pros">
-      <legend className="visually-hidden">Profissional</legend>
+    <div className="spotlight">
+      <fieldset className="spotlight__tabs">
+        <legend className="visually-hidden">Profissional</legend>
 
-      <div className={selectedId === null ? 'pro is-selected' : 'pro'}>
-        <label className="pro__main">
+        <label className="spotlight__tab">
           <input
             type="radio"
             name="professional"
             value=""
             className="visually-hidden"
             checked={selectedId === null}
-            aria-labelledby={`${id}-any-name`}
+            aria-labelledby={`${id}-any`}
             aria-describedby={`${id}-any-note`}
             onChange={() => onSelect(null)}
           />
-          <span className="pro__faces" aria-hidden="true">
-            {professionals.slice(0, 3).map((professional) => (
+          <span className="spotlight__tab-faces" aria-hidden="true">
+            {professionals.slice(0, 2).map((professional) => (
               <Avatar key={professional.id} professional={professional} size="small" />
             ))}
           </span>
-          <span className="pro__text">
-            <span id={`${id}-any-name`} className="pro__name">
-              Sem preferência
-            </span>
-            <span id={`${id}-any-note`} className="pro__specialty">
-              Quem estiver livre. Mostra mais horários.
-            </span>
+          <span id={`${id}-any`} className="spotlight__tab-name">
+            Sem preferência
+          </span>
+          <span id={`${id}-any-note`} className="visually-hidden">
+            Quem estiver livre. Mostra mais horários.
           </span>
         </label>
-        <NextTimes
-          next={nextFree.get('')}
-          today={today}
-          who="com quem estiver livre"
-          onPick={(date, start) => onPickSlot(null, date, start)}
-        />
-      </div>
 
-      {professionals.map((professional) => {
-        const base = `${id}-${professional.id}`
-        const described = [
-          professional.specialty && `${base}-specialty`,
-          professional.bio && `${base}-bio`,
-        ]
-          .filter(Boolean)
-          .join(' ')
-        const isSelected = selectedId === professional.id
-
-        return (
-          <div key={professional.id} className={isSelected ? 'pro is-selected' : 'pro'}>
-            <label className="pro__main">
+        {professionals.map((professional) => {
+          const base = `${id}-${professional.id}`
+          const about = [professional.specialty, professional.bio]
+            .filter(Boolean)
+            .join(' ')
+          return (
+            <label key={professional.id} className="spotlight__tab">
               <input
                 type="radio"
                 name="professional"
                 value={professional.id}
                 className="visually-hidden"
-                checked={isSelected}
+                checked={selectedId === professional.id}
                 aria-labelledby={`${base}-name`}
-                aria-describedby={described || undefined}
+                aria-describedby={about ? `${base}-about` : undefined}
                 onChange={() => onSelect(professional.id)}
               />
-              <Avatar professional={professional} />
-              <span className="pro__text">
-                <span id={`${base}-name`} className="pro__name">
-                  {professional.name}
-                </span>
-                {professional.specialty && (
-                  <span id={`${base}-specialty`} className="pro__specialty">
-                    {professional.specialty}
-                  </span>
-                )}
-                {professional.bio && (
-                  <span id={`${base}-bio`} className="pro__bio">
-                    {professional.bio}
-                  </span>
-                )}
+              <Avatar professional={professional} size="small" />
+              <span id={`${base}-name`} className="spotlight__tab-name">
+                {professional.name}
               </span>
+              {about && (
+                <span id={`${base}-about`} className="visually-hidden">
+                  {about}
+                </span>
+              )}
             </label>
-            <NextTimes
-              next={nextFree.get(professional.id)}
-              today={today}
-              who={`com ${professional.name}`}
-              onPick={(date, start) => onPickSlot(professional.id, date, start)}
-            />
-          </div>
-        )
-      })}
-    </fieldset>
+          )
+        })}
+      </fieldset>
+
+      {/* The key makes React build this block anew for each person, which replays the fade. */}
+      <div className="spotlight__stage" key={selectedId ?? ''}>
+        <div className="spotlight__text">
+          {selected ? (
+            <>
+              {selected.specialty && (
+                <p className="spotlight__role">{selected.specialty}</p>
+              )}
+              <h3 className="spotlight__name">{selected.name}</h3>
+              {selected.bio && <p className="spotlight__bio">{selected.bio}</p>}
+            </>
+          ) : (
+            <>
+              <p className="spotlight__role">Sem preferência</p>
+              <h3 className="spotlight__name">Quem estiver livre</h3>
+              <p className="spotlight__bio">
+                Você escolhe o horário e o atendimento fica com quem da equipe estiver
+                livre. Assim aparecem mais horários.
+              </p>
+            </>
+          )}
+          <NextTimes
+            next={nextFree.get(selectedId ?? '')}
+            today={today}
+            who={selected ? `com ${selected.name}` : 'com quem estiver livre'}
+            onPick={(date, start) => onPickSlot(selectedId, date, start)}
+          />
+        </div>
+
+        {selected ? (
+          <Portrait professional={selected} />
+        ) : (
+          <TeamPortrait professionals={professionals} />
+        )}
+      </div>
+    </div>
   )
 }

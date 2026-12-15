@@ -298,152 +298,157 @@ function BookingFlow({
     <div className="booking">
       <BusinessHeader business={business} schedule={schedule} now={now} />
 
-      <div className="booking__columns">
-        <div className="booking__column">
-          <section className="step" id="servico" aria-labelledby="step-service">
-            <h2 id="step-service">
-              <span className="step__number">1</span> Serviço
+      <div className="booking__steps">
+        <section
+          className="step step--narrow"
+          id="servico"
+          aria-labelledby="step-service"
+        >
+          <h2 id="step-service">
+            <span className="step__number">1</span> Serviço
+          </h2>
+          <ServicePicker
+            services={services}
+            selectedId={serviceId}
+            onSelect={chooseService}
+          />
+        </section>
+
+        {/* Full width: the spotlight puts text and a large portrait side by side. */}
+        {service && hasTeamChoice && (
+          <section className="step" id="profissional" aria-labelledby="step-professional">
+            <h2 id="step-professional">
+              <span className="step__number">2</span> Profissional
             </h2>
-            <ServicePicker
-              services={services}
-              selectedId={serviceId}
-              onSelect={chooseService}
+            <ProfessionalPicker
+              professionals={professionals}
+              selectedId={professionalId}
+              onSelect={chooseProfessional}
+              nextFree={nextFree}
+              today={today}
+              onPickSlot={pickFromCard}
             />
           </section>
+        )}
 
-          {service && hasTeamChoice && (
+        <div className="booking__columns">
+          <div className="booking__column">
+            {service && (
+              <section className="step" id="dia" aria-labelledby="step-day">
+                <h2 id="step-day">
+                  <span className="step__number">{step(2)}</span> Dia e horário
+                </h2>
+                {/* Explains why today, or tomorrow, can show no times at all. */}
+                {noticeLine && <p className="step__hint">{noticeLine}</p>}
+                {busy.status === 'error' ? (
+                  <p className="empty">
+                    Não foi possível carregar os horários. Tente de novo.
+                  </p>
+                ) : (
+                  <WeekStrip
+                    start={weekStart}
+                    today={today}
+                    lastDate={lastBookableDate}
+                    selectedDate={date}
+                    freeCount={(day) => (freeSlots ? (weekCounts.get(day) ?? 0) : null)}
+                    onWeekChange={setWeekStart}
+                    onSelect={chooseDate}
+                  />
+                )}
+
+                {notice && (
+                  <p className="notice" role="alert">
+                    {notice}
+                  </p>
+                )}
+                {date && busy.status === 'loading' && (
+                  <p className="empty">Carregando horários…</p>
+                )}
+                {date && freeSlots && (
+                  <SlotPicker
+                    slots={daySlots}
+                    dateLabel={dateLabel}
+                    selectedStart={slotStart}
+                    onSelect={chooseSlot}
+                  />
+                )}
+              </section>
+            )}
+          </div>
+
+          <div className="booking__column">
+            {service && !slot && (
+              // Only shown on wide screens, where this column would otherwise sit empty.
+              <div className="agenda-placeholder">
+                <p className="agenda-placeholder__title">Seus dados</p>
+                <p>Escolha um dia e um horário para preencher seus dados.</p>
+              </div>
+            )}
+
             <section
+              ref={formSectionRef}
               className="step"
-              id="profissional"
-              aria-labelledby="step-professional"
+              id="dados"
+              aria-labelledby="step-details"
+              hidden={!(service && slot)}
             >
-              <h2 id="step-professional">
-                <span className="step__number">2</span> Profissional
+              <h2 id="step-details">
+                <span className="step__number">{step(3)}</span> Seus dados
               </h2>
-              <ProfessionalPicker
-                professionals={professionals}
-                selectedId={professionalId}
-                onSelect={chooseProfessional}
-                nextFree={nextFree}
-                today={today}
-                onPickSlot={pickFromCard}
-              />
-            </section>
-          )}
-        </div>
-
-        <div className="booking__column">
-          {!service && (
-            // Only shown on wide screens, where this column would otherwise start empty.
-            <div className="agenda-placeholder">
-              <p className="agenda-placeholder__title">Dia e horário</p>
-              <p>Escolha um serviço para ver os horários livres.</p>
-            </div>
-          )}
-
-          {service && (
-            <section className="step" id="dia" aria-labelledby="step-day">
-              <h2 id="step-day">
-                <span className="step__number">{step(2)}</span> Dia e horário
-              </h2>
-              {/* Explains why today, or tomorrow, can show no times at all. */}
-              {noticeLine && <p className="step__hint">{noticeLine}</p>}
-              {busy.status === 'error' ? (
-                <p className="empty">
-                  Não foi possível carregar os horários. Tente de novo.
+              {account ? (
+                <p className="account-note">
+                  Agendando com a sua conta. O horário vai aparecer em{' '}
+                  <Link to="/conta">Minha conta</Link>.
                 </p>
               ) : (
-                <WeekStrip
-                  start={weekStart}
-                  today={today}
-                  lastDate={lastBookableDate}
-                  selectedDate={date}
-                  freeCount={(day) => (freeSlots ? (weekCounts.get(day) ?? 0) : null)}
-                  onWeekChange={setWeekStart}
-                  onSelect={chooseDate}
-                />
-              )}
-
-              {notice && (
-                <p className="notice" role="alert">
-                  {notice}
+                <p className="account-note">
+                  Tem conta?{' '}
+                  <Link to="/conta/entrar" state={{ from: location.pathname }}>
+                    Entre
+                  </Link>{' '}
+                  para guardar este horário em Minha conta. Sem conta também funciona.
                 </p>
               )}
-              {date && busy.status === 'loading' && (
-                <p className="empty">Carregando horários…</p>
-              )}
-              {date && freeSlots && (
-                <SlotPicker
-                  slots={daySlots}
-                  dateLabel={dateLabel}
-                  selectedStart={slotStart}
-                  onSelect={chooseSlot}
+              {service && slot && (
+                <CustomerForm
+                  values={customer}
+                  onValuesChange={setCustomer}
+                  note={note}
+                  onNoteChange={setNote}
+                  businessName={business.name}
+                  onSubmit={confirm}
+                  summary={
+                    <dl className="summary">
+                      <div>
+                        <dt>Serviço</dt>
+                        <dd>
+                          {service.name}, {formatDuration(service.durationMin)}
+                        </dd>
+                      </div>
+                      {hasTeamChoice && (
+                        <div>
+                          <dt>Com</dt>
+                          <dd>
+                            {professional ? professional.name : 'Quem estiver livre'}
+                          </dd>
+                        </div>
+                      )}
+                      <div>
+                        <dt>Quando</dt>
+                        <dd>
+                          {dateLabel}, às {slot.label}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Valor</dt>
+                        <dd>{formatPrice(service.priceCents)}, pago no local</dd>
+                      </div>
+                    </dl>
+                  }
                 />
               )}
             </section>
-          )}
-
-          <section
-            ref={formSectionRef}
-            className="step"
-            id="dados"
-            aria-labelledby="step-details"
-            hidden={!(service && slot)}
-          >
-            <h2 id="step-details">
-              <span className="step__number">{step(3)}</span> Seus dados
-            </h2>
-            {account ? (
-              <p className="account-note">
-                Agendando com a sua conta. O horário vai aparecer em{' '}
-                <Link to="/conta">Minha conta</Link>.
-              </p>
-            ) : (
-              <p className="account-note">
-                Tem conta?{' '}
-                <Link to="/conta/entrar" state={{ from: location.pathname }}>
-                  Entre
-                </Link>{' '}
-                para guardar este horário em Minha conta. Sem conta também funciona.
-              </p>
-            )}
-            {service && slot && (
-              <CustomerForm
-                values={customer}
-                onValuesChange={setCustomer}
-                note={note}
-                onNoteChange={setNote}
-                businessName={business.name}
-                onSubmit={confirm}
-                summary={
-                  <dl className="summary">
-                    <div>
-                      <dt>Serviço</dt>
-                      <dd>
-                        {service.name}, {formatDuration(service.durationMin)}
-                      </dd>
-                    </div>
-                    {hasTeamChoice && (
-                      <div>
-                        <dt>Com</dt>
-                        <dd>{professional ? professional.name : 'Quem estiver livre'}</dd>
-                      </div>
-                    )}
-                    <div>
-                      <dt>Quando</dt>
-                      <dd>
-                        {dateLabel}, às {slot.label}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Valor</dt>
-                      <dd>{formatPrice(service.priceCents)}, pago no local</dd>
-                    </div>
-                  </dl>
-                }
-              />
-            )}
-          </section>
+          </div>
         </div>
       </div>
 

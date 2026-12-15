@@ -1776,107 +1776,340 @@ a.secondary-button {
   border: 1px solid var(--rule);
 }
 
-/* ---------- Professionals ---------- */
-.pros {
+/* ---------- Steps layout ---------- */
+.booking__steps {
   display: grid;
-  gap: 0.75rem;
+  gap: 3rem;
 }
 
-.pro {
+@media (min-width: 60rem) {
+  /* The service list reads best at the width of a printed price list. */
+  .step--narrow {
+    max-width: 40rem;
+  }
+}
+
+/* ---------- Professional spotlight ---------- */
+/*
+ * Tabs choose the person; the stage presents them: a few words on the left,
+ * a large portrait on the right in an offset frame, with a name tag over it.
+ */
+.spotlight {
   display: grid;
-  gap: 0.875rem;
-  padding: 1rem;
+  gap: 1.75rem;
+}
+
+.spotlight__tabs {
+  display: flex;
+  gap: 0.5rem;
+  padding: 3px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.spotlight__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.spotlight__tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3rem;
+  padding: 0.375rem 1.125rem 0.375rem 0.375rem;
   border: 1px solid var(--rule);
-  border-radius: var(--radius-panel);
+  border-radius: 999px;
   background: var(--paper);
+  font-weight: 600;
+  cursor: pointer;
   transition:
     border-color 0.15s,
-    box-shadow 0.15s;
+    background 0.15s;
 }
 
-.pro.is-selected {
+.spotlight__tab:has(input:checked) {
   border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  background: var(--ink);
+  color: var(--on-accent);
 }
 
-.pro__main {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.875rem;
-  align-items: start;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-}
-
-.pro__main:has(input:focus-visible) {
+.spotlight__tab:has(input:focus-visible) {
   outline: 2px solid var(--ink);
-  outline-offset: 4px;
+  outline-offset: 2px;
 }
 
-.pro__text {
-  display: grid;
-  gap: 0.125rem;
+@media (hover: hover) {
+  .spotlight__tab:not(:has(input:checked)):hover {
+    border-color: var(--ink);
+  }
 }
 
-.pro__name {
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-
-.pro.is-selected .pro__name {
-  color: var(--ink);
-}
-
-.pro__specialty {
-  color: var(--muted);
-  font-size: 0.875rem;
-}
-
-.pro__bio {
-  margin-top: 0.375rem;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-
-.pro__faces {
+.spotlight__tab-faces {
   display: flex;
-  align-items: center;
-  height: 3.5rem;
 }
 
-.pro__faces .avatar + .avatar {
+.spotlight__tab-faces .avatar + .avatar {
   margin-left: -0.75rem;
 }
 
-.pro__next {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px dashed var(--rule-strong);
+.spotlight__stage {
+  display: grid;
+  gap: 1.5rem;
+  animation: spotlight-in 0.35s ease-out;
 }
 
-.pro__next-label {
+@keyframes spotlight-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight__stage {
+    animation: none;
+  }
+}
+
+.spotlight__text {
+  display: grid;
+  align-content: center;
+}
+
+.spotlight__role {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.spotlight__name {
+  margin: 0.25rem 0 1rem;
+  font-family: var(--font-head);
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+:root[data-theme='barbearia'] .spotlight__name {
+  font-size: clamp(2.75rem, 6vw, 4.5rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: 0;
+}
+
+.spotlight__bio {
+  max-width: 38ch;
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: 1.125rem;
+  line-height: 1.6;
 }
 
-.pro__next-label strong {
+.spotlight__next {
+  display: grid;
+  gap: 0.625rem;
+  margin-top: 1.75rem;
+}
+
+.spotlight__text > .spotlight__next-label {
+  margin-top: 1.75rem;
+}
+
+.spotlight__next-label {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.spotlight__next-label strong {
   color: var(--text);
 }
 
-/* .pro > .pro__next-label: the "looking" and "nothing free" lines get the same rule. */
-.pro > .pro__next-label {
-  padding-top: 0.75rem;
-  border-top: 1px dashed var(--rule-strong);
-}
-
-.pro__chips {
+.spotlight__chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.375rem;
+  gap: 0.5rem;
+}
+
+.spotlight__chips .chip {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  font-size: 1rem;
+}
+
+/* The portrait: an offset outline behind it gives depth without an effect. */
+.spotlight__figure {
+  position: relative;
+  margin: 0;
+  padding: 0 1.25rem 1.25rem 0;
+}
+
+.spotlight__figure::before {
+  content: '';
+  position: absolute;
+  inset: 1.25rem 0 0 1.25rem;
+  border: 1px solid var(--orange);
+  border-radius: var(--radius-panel);
+}
+
+.spotlight__frame {
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-panel);
+  /* The studio backdrop of the photos, so nothing flashes while they load. */
+  background: #0b1620;
+}
+
+.spotlight__frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.spotlight__frame--team {
+  display: grid;
+  gap: 2px;
+}
+
+.spotlight__no-photo {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  background: var(--paper);
+}
+
+.spotlight__tag {
+  position: absolute;
+  z-index: 2;
+  bottom: 3rem;
+  left: 0.75rem;
+  display: grid;
+  gap: 0.125rem;
+  max-width: calc(100% - 3rem);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  box-shadow: 0 0.75rem 1.5rem -0.75rem rgb(0 0 0 / 0.35);
+}
+
+.spotlight__tag-name {
+  font-family: var(--font-head);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+:root[data-theme='barbearia'] .spotlight__tag-name {
+  font-size: 1.375rem;
+}
+
+.spotlight__tag-role {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Wide screens: words on the left, portrait on the right. */
+@media (min-width: 48rem) {
+  .spotlight__stage {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: center;
+  }
+
+  .spotlight__figure {
+    justify-self: end;
+    width: 100%;
+    max-width: 26rem;
+  }
+
+  /* The tag hangs out over the photo's left edge, as on a printed card. */
+  .spotlight__tag {
+    left: -1.25rem;
+  }
+}
+
+/*
+ * Phones: the photo comes first and is a little shorter, so the words and
+ * times still show without much scrolling. The tabs become a row of faces.
+ */
+@media (max-width: 47.99rem) {
+  .spotlight__figure {
+    order: -1;
+  }
+
+  .spotlight__frame {
+    aspect-ratio: 6 / 7;
+  }
+
+  /* The name is the heading right under the photo here, so the tag would repeat it. */
+  .spotlight__tag {
+    display: none;
+  }
+
+  .spotlight__figure {
+    padding: 0 0.75rem 0.75rem 0;
+  }
+
+  .spotlight__figure::before {
+    inset: 0.75rem 0 0 0.75rem;
+  }
+
+  .spotlight__tabs {
+    gap: 0.25rem;
+    margin: 0 -1.25rem;
+    padding: 3px 1.25rem;
+  }
+
+  .spotlight__tab {
+    flex-direction: column;
+    gap: 0.375rem;
+    width: 4.75rem;
+    min-height: 0;
+    padding: 0.25rem 0;
+    border: 0;
+    background: none;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+
+  .spotlight__tab .avatar {
+    width: 3.5rem;
+    height: 3.5rem;
+    box-shadow: 0 0 0 2px var(--desk);
+  }
+
+  .spotlight__tab-faces .avatar {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+
+  .spotlight__tab-faces {
+    height: 3.5rem;
+    align-items: center;
+  }
+
+  .spotlight__tab-name {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .spotlight__tab:has(input:checked) {
+    background: none;
+    color: var(--ink);
+  }
+
+  .spotlight__tab:has(input:checked) .avatar {
+    box-shadow:
+      0 0 0 2px var(--desk),
+      0 0 0 4px var(--ink);
+  }
 }
 
 .chip {
