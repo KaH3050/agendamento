@@ -536,6 +536,11 @@ fieldset {
   font-size: 0.875rem;
 }
 
+.field__hint {
+  color: var(--faint);
+  font-size: 0.875rem;
+}
+
 .summary {
   display: grid;
   margin: 0;
@@ -1200,7 +1205,19 @@ button:disabled {
 }
 
 .login__back {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
   font-size: 0.9375rem;
+}
+
+.login__switch {
+  color: var(--muted);
+}
+
+.login__note {
+  color: var(--faint);
+  font-size: 0.875rem;
 }
 
 .demo-box {
@@ -1405,5 +1422,241 @@ button:disabled {
 @media (max-width: 30rem) {
   .demo-note {
     letter-spacing: 0.12em;
+  }
+}
+
+/* Buttons that are links ("Marcar horário") look and behave like buttons. */
+a.primary-button,
+a.secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+a.secondary-button {
+  color: var(--text);
+}
+
+/* ---------- Site header ---------- */
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem 0;
+}
+
+.site-header__home {
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-header nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+@media (hover: hover) {
+  .site-header__home:hover {
+    color: var(--ink);
+  }
+
+  .site-header nav a:hover {
+    border-color: var(--ink);
+  }
+}
+
+/* ---------- Home ---------- */
+.home {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.home__header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.home__header h1 {
+  font-size: clamp(2.5rem, 8vw, 4rem);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+.home__lead {
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+/* Two sides, like the two doors of a shop: customers left, owner right. */
+.home__sides {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 52rem) {
+  .home__sides {
+    grid-template-columns: 1.6fr 1fr;
+    align-items: start;
+  }
+}
+
+.home__side {
+  position: relative;
+  display: grid;
+  padding: 0.5rem 1.5rem 1.5rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-panel);
+}
+
+/* The colour of each side comes from the K: blue for customers, orange for the owner. */
+.home__side::before {
+  content: '';
+  position: absolute;
+  inset: -1px -1px auto;
+  height: 3px;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: linear-gradient(90deg, #00c4fe, #078ef2);
+}
+
+.home__side--owner::before {
+  background: linear-gradient(90deg, #fe6e2e, #ff9536);
+}
+
+.home__side-title {
+  padding: 1.25rem 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+.home__door {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.home__door:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.home__door h3 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.home__door p {
+  max-width: 36ch;
+  margin-bottom: 0.5rem;
+  color: var(--muted);
+}
+
+.home__door-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+/* ---------- Customer account ---------- */
+.account {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.account__header {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.account__header h1 {
+  font-size: clamp(2.25rem, 7vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.account__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .account__actions {
+    justify-content: flex-end;
+  }
+}
+
+.account__section {
+  display: grid;
+  gap: 1rem;
+}
+
+.account__section h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.account__section .entries {
+  padding: 0 1.25rem;
+  background: var(--paper);
+  border-radius: var(--radius-panel);
+}
+
+.account-note {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+@media (min-width: 52rem) {
+  /* Wide screens: the two customer doors side by side, split by a rule. */
+  .home__side:not(.home__side--owner) {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 2rem;
+  }
+
+  .home__side:not(.home__side--owner) .home__side-title {
+    grid-column: 1 / -1;
+  }
+
+  .home__side:not(.home__side--owner) .home__door {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .home__side:not(.home__side--owner) .home__door + .home__door {
+    padding-left: 2rem;
+    border-left: 1px solid var(--rule);
+  }
+
+  .home__sides {
+    align-items: stretch;
   }
 }

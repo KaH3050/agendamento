@@ -77,9 +77,25 @@ export interface OwnerBooking {
   service: Pick<Service, 'id' | 'name' | 'durationMin' | 'priceCents'>
 }
 
+/** Owners run a business; customers only book. Every account has exactly one. */
+export type Role = 'owner' | 'customer'
+
 export interface Session {
   userId: string
   email: string
+  role: Role
+}
+
+/** What a customer fills in to create an account. */
+export interface SignUpInput extends Customer {
+  password: string
+}
+
+/** A booking in the customer's own list, under "Minha conta". */
+export interface CustomerBooking extends BookingDetails {
+  id: string
+  /** Opens the same page as the link in the confirmation. */
+  cancelToken: string
 }
 
 /**
@@ -98,10 +114,12 @@ export interface BookingApi {
   cancelBooking(token: string): Promise<void>
 }
 
-/** Signing the owner in and out. Shaped like Supabase Auth, which replaces it later. */
+/** Signing in and out, for owners and customers. Shaped like Supabase Auth. */
 export interface AuthApi {
   getSession(): Promise<Session | null>
   signIn(email: string, password: string): Promise<Session>
+  /** Creates a customer account and signs it in. Owners are never created here. */
+  signUp(input: SignUpInput): Promise<Session>
   signOut(): Promise<void>
   /** Calls the listener whenever the user signs in or out. Returns an unsubscribe function. */
   onAuthChange(listener: (session: Session | null) => void): () => void
@@ -125,8 +143,18 @@ export interface OwnerApi {
   removeBlockedDate(date: DateString): Promise<void>
 }
 
+/**
+ * "Minha conta". Every call needs a signed-in customer and only ever sees
+ * that customer's own bookings.
+ */
+export interface CustomerApi {
+  getMyProfile(): Promise<Customer>
+  listMyBookings(): Promise<CustomerBooking[]>
+  cancelMyBooking(id: string): Promise<void>
+}
+
 /** The whole back end, as the app sees it. */
-export type Api = BookingApi & AuthApi & OwnerApi
+export type Api = BookingApi & AuthApi & OwnerApi & CustomerApi
 
 /** The time is no longer free: usually someone else booked it first. */
 export class SlotUnavailableError extends Error {
@@ -151,7 +179,22 @@ export class WrongCredentialsError extends Error {
   }
 }
 
-/** An owner-only call was made without signing in. */
+/** Signed in, but with an account that may not do this (a customer in the panel). */
+export class NotAllowedError extends Error {
+  constructor() {
+    super('This account cannot do this')
+    this.name = 'NotAllowedError'
+  }
+}
+
+export class EmailTakenError extends Error {
+  constructor() {
+    super('There is already an account with this e-mail')
+    this.name = 'EmailTakenError'
+  }
+}
+
+/** A call that needs an account was made without signing in. */
 export class NotSignedInError extends Error {
   constructor() {
     super('Sign in to do this')

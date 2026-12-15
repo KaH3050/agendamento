@@ -5,7 +5,8 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import App from '../App'
 import { ApiProvider } from '../data/ApiProvider'
 import { createMockApi, DEMO_BUSINESS, type StoredBooking } from '../data/mockApi'
-import { AuthProvider } from '../owner/AuthProvider'
+import type { Role } from '../data/types'
+import { AuthProvider } from '../auth/AuthProvider'
 
 /**
  * Monday 14 December 2026, 10:00 in São Paulo. The shop is closed on Mondays
@@ -42,9 +43,9 @@ export function storedBooking(
 export function renderApp({
   path = '/barbearia-exemplo',
   bookings = [] as StoredBooking[],
-  signedIn = false,
+  signedInAs = undefined as Role | undefined,
 } = {}) {
-  const api = createMockApi({ bookings, signedIn })
+  const api = createMockApi({ bookings, signedInAs })
   render(
     <MemoryRouter initialEntries={[path]}>
       <ApiProvider api={api}>

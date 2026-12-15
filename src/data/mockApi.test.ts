@@ -132,7 +132,7 @@ describe('mock back end: owner access', () => {
 
 describe('mock back end: owner actions', () => {
   async function signedInWithBooking() {
-    const api = createMockApi({ bookings: [], signedIn: true })
+    const api = createMockApi({ bookings: [], signedInAs: 'owner' })
     await api.createBooking(request())
     const [booking] = await api.listBookings(new Date(0), new Date('2027-01-01'))
     return { api, booking }
@@ -178,14 +178,14 @@ describe('mock back end: owner actions', () => {
   })
 
   it('refuses a blocked date that does not exist', async () => {
-    const api = createMockApi({ bookings: [], signedIn: true })
+    const api = createMockApi({ bookings: [], signedInAs: 'owner' })
     await expect(api.addBlockedDate({ date: '2026-02-30', reason: '' })).rejects.toThrow(
       ValidationError,
     )
   })
 
   it('hides an inactive service and refuses bookings for it', async () => {
-    const api = createMockApi({ bookings: [], signedIn: true })
+    const api = createMockApi({ bookings: [], signedInAs: 'owner' })
     const corte = (await api.listAllServices()).find((s) => s.id === 'haircut')!
     await api.updateService('haircut', { ...corte, active: false })
 
@@ -195,7 +195,7 @@ describe('mock back end: owner actions', () => {
   })
 
   it('refuses invalid services and working hours', async () => {
-    const api = createMockApi({ bookings: [], signedIn: true })
+    const api = createMockApi({ bookings: [], signedInAs: 'owner' })
     await expect(
       api.createService({ name: '', durationMin: 30, priceCents: 100, active: true }),
     ).rejects.toThrow(ValidationError)
@@ -205,7 +205,7 @@ describe('mock back end: owner actions', () => {
   })
 
   it('closes the public page on a blocked date', async () => {
-    const api = createMockApi({ bookings: [], signedIn: true })
+    const api = createMockApi({ bookings: [], signedInAs: 'owner' })
     await api.addBlockedDate({ date: '2026-12-15', reason: 'Folga' })
     expect((await api.getSchedule(DEMO_BUSINESS.id)).blockedDates).toContain('2026-12-15')
     await expect(api.createBooking(request())).rejects.toThrow(SlotUnavailableError)

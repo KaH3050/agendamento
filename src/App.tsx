@@ -1,27 +1,38 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { Route, Routes } from 'react-router'
+import { MyAccountPage } from './account/MyAccountPage'
+import { SignUpPage } from './account/SignUpPage'
+import { LoginPage } from './auth/LoginPage'
+import { RequireRole } from './auth/RequireRole'
 import { BookingDetailsPage } from './booking/BookingDetailsPage'
 import { BookingPage } from './booking/BookingPage'
-import { DEMO_BUSINESS } from './data/mockApi'
+import { HomePage } from './HomePage'
 import { NotFoundPage } from './NotFoundPage'
 import { AgendaPage } from './owner/AgendaPage'
 import { HoursPage } from './owner/HoursPage'
-import { LoginPage } from './owner/LoginPage'
 import { OwnerLayout } from './owner/OwnerLayout'
-import { RequireOwner } from './owner/RequireOwner'
 import { ServicesPage } from './owner/ServicesPage'
 import { SiteFooter } from './SiteFooter'
+import { SiteHeader } from './SiteHeader'
 
 function App() {
   return (
     <>
+      <SiteHeader />
       <main className="app">
         <Routes>
-          {/* For now the home page sends visitors straight to the demo business. */}
-          <Route path="/" element={<Navigate to={`/${DEMO_BUSINESS.slug}`} replace />} />
+          {/* The way in: customers on one side, the owner on the other. */}
+          <Route path="/" element={<HomePage />} />
 
-          {/* Owner panel. Routes inside RequireOwner need a signed-in owner. */}
-          <Route path="/painel/entrar" element={<LoginPage />} />
-          <Route path="/painel" element={<RequireOwner />}>
+          {/* Customer accounts are optional. Only /conta itself needs one. */}
+          <Route path="/conta/entrar" element={<LoginPage role="customer" />} />
+          <Route path="/conta/criar" element={<SignUpPage />} />
+          <Route path="/conta" element={<RequireRole role="customer" />}>
+            <Route index element={<MyAccountPage />} />
+          </Route>
+
+          {/* Owner panel. Routes inside need a signed-in owner. */}
+          <Route path="/painel/entrar" element={<LoginPage role="owner" />} />
+          <Route path="/painel" element={<RequireRole role="owner" />}>
             <Route element={<OwnerLayout />}>
               <Route index element={<AgendaPage />} />
               <Route path="servicos" element={<ServicesPage />} />

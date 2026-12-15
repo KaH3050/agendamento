@@ -12,7 +12,7 @@ export function OwnerLayout() {
   async function signOut() {
     setSignOutError(null)
     try {
-      // On success AuthProvider hears about it and RequireOwner leaves the panel.
+      // On success AuthProvider hears about it and RequireRole leaves the panel.
       await api.signOut()
     } catch {
       setSignOutError('Não foi possível sair. Tente de novo.')

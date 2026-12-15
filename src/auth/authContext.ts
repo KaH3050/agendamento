@@ -8,7 +8,7 @@ export type AuthState =
 
 export const AuthContext = createContext<AuthState | null>(null)
 
-/** Whether the owner is signed in, kept up to date by AuthProvider. */
+/** Who is signed in (owner or customer), kept up to date by AuthProvider. */
 export function useAuth(): AuthState {
   const auth = useContext(AuthContext)
   if (!auth) throw new Error('useAuth must be used inside <AuthProvider>')

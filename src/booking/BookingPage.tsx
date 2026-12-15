@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { useAuth } from '../auth/authContext'
 import { useApi } from '../data/apiContext'
 import { summarizeHours } from '../scheduling/hoursSummary'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
@@ -10,7 +11,7 @@ import {
   type Schedule,
   type Service,
 } from '../data/types'
-import { formatDuration, formatLongDate, formatPrice } from '../lib/format'
+import { formatDuration, formatLongDate, formatPhone, formatPrice } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { useNow } from '../lib/useNow'
 import { getAvailableSlots } from '../scheduling/availability'
@@ -30,18 +31,26 @@ const BOOKING_WINDOW_DAYS = 60
 export function BookingPage() {
   const { slug = '' } = useParams()
   const api = useApi()
+  const auth = useAuth()
+  const isCustomer = auth.status === 'signedIn' && auth.session.role === 'customer'
 
   const page = useAsync(async () => {
     const business = await api.getBusinessBySlug(slug)
     if (!business) return null
-    const [services, schedule] = await Promise.all([
+    const [services, schedule, account] = await Promise.all([
       api.listActiveServices(business.id),
       api.getSchedule(business.id),
+      // Signed in as a customer: their details fill the form.
+      // If that fails, booking still works with an empty form.
+      isCustomer ? api.getMyProfile().catch(() => null) : null,
     ])
-    return { business, services, schedule }
-  }, [api, slug])
+    return { business, services, schedule, account }
+  }, [api, slug, isCustomer])
 
-  if (page.status === 'loading') return <p className="page-status">Carregando…</p>
+  // Wait to know who is signed in, so the form does not appear empty and then fill up.
+  if (page.status === 'loading' || auth.status === 'loading') {
+    return <p className="page-status">Carregando…</p>
+  }
   if (page.status === 'error') {
     return (
       <p className="page-status">
@@ -58,12 +67,15 @@ interface BookingFlowProps {
   business: Business
   services: Service[]
   schedule: Schedule
+  /** The signed-in customer's details, or null when booking without an account. */
+  account: Customer | null
 }
 
-function BookingFlow({ business, services, schedule }: BookingFlowProps) {
+function BookingFlow({ business, services, schedule, account }: BookingFlowProps) {
   useDocumentTitle(`Agendar em ${business.name}`)
   const api = useApi()
   const navigate = useNavigate()
+  const location = useLocation()
   const formSectionRef = useRef<HTMLElement>(null)
 
   const now = useNow()
@@ -76,7 +88,11 @@ function BookingFlow({ business, services, schedule }: BookingFlowProps) {
   const [slotStart, setSlotStart] = useState<number | null>(null)
   const [month, setMonth] = useState<Month>(monthOf(today))
   const [notice, setNotice] = useState<string | null>(null)
-  const [customer, setCustomer] = useState<Customer>({ name: '', phone: '', email: '' })
+  const [customer, setCustomer] = useState<Customer>(() =>
+    account
+      ? { ...account, phone: formatPhone(account.phone) }
+      : { name: '', phone: '', email: '' },
+  )
   // Times the server refused, hidden at once instead of waiting for a reload.
   const [refusedStarts, setRefusedStarts] = useState<number[]>([])
 
@@ -321,6 +337,20 @@ function BookingFlow({ business, services, schedule }: BookingFlowProps) {
             <h2 id="step-details">
               <span className="step__number">4</span> Seus dados
             </h2>
+            {account ? (
+              <p className="account-note">
+                Agendando com a sua conta. O horário vai aparecer em{' '}
+                <Link to="/conta">Minha conta</Link>.
+              </p>
+            ) : (
+              <p className="account-note">
+                Tem conta?{' '}
+                <Link to="/conta/entrar" state={{ from: location.pathname }}>
+                  Entre
+                </Link>{' '}
+                para guardar este horário em Minha conta. Sem conta também funciona.
+              </p>
+            )}
             {service && slot && (
               <CustomerForm
                 values={customer}

@@ -49,7 +49,7 @@ describe('owner panel: access', () => {
   })
 
   it('signs out and protects the panel again', async () => {
-    const { user } = renderApp({ path: '/painel', signedIn: true })
+    const { user } = renderApp({ path: '/painel', signedInAs: 'owner' })
     await user.click(await screen.findByRole('button', { name: 'Sair' }))
     expect(
       await screen.findByRole('heading', { name: 'Entrar no painel' }),
@@ -59,7 +59,7 @@ describe('owner panel: access', () => {
 
 describe('owner panel: agenda', () => {
   it("shows a day's bookings with the customer's contact details", async () => {
-    renderApp({ path: '/painel?dia=2026-12-15', bookings, signedIn: true })
+    renderApp({ path: '/painel?dia=2026-12-15', bookings, signedInAs: 'owner' })
 
     expect(
       await screen.findByRole('heading', { name: 'terça-feira, 15 de dezembro' }),
@@ -73,7 +73,7 @@ describe('owner panel: agenda', () => {
   })
 
   it('opens on today and moves between days and weeks', async () => {
-    const { user } = renderApp({ path: '/painel', bookings, signedIn: true })
+    const { user } = renderApp({ path: '/painel', bookings, signedInAs: 'owner' })
 
     expect(
       await screen.findByRole('heading', { name: 'segunda-feira, 14 de dezembro' }),
@@ -108,7 +108,7 @@ describe('owner panel: agenda', () => {
     const { user } = renderApp({
       path: '/painel?dia=2026-12-15',
       bookings,
-      signedIn: true,
+      signedInAs: 'owner',
     })
     await screen.findByText('Ana Souza')
 
@@ -128,7 +128,7 @@ describe('owner panel: agenda', () => {
     const { user } = renderApp({
       path: '/painel?dia=2026-12-15',
       bookings,
-      signedIn: true,
+      signedInAs: 'owner',
     })
     await screen.findByText('Ana Souza')
 
@@ -150,7 +150,7 @@ describe('owner panel: agenda', () => {
 
 describe('owner panel: services', () => {
   it('adds a service that then shows on the public page', async () => {
-    const { user } = renderApp({ path: '/painel/servicos', signedIn: true })
+    const { user } = renderApp({ path: '/painel/servicos', signedInAs: 'owner' })
 
     await user.click(await screen.findByRole('button', { name: 'Adicionar serviço' }))
     const form = screen.getByRole('form', { name: 'Novo serviço' })
@@ -177,7 +177,7 @@ describe('owner panel: services', () => {
   })
 
   it('takes a service off the public page', async () => {
-    const { user } = renderApp({ path: '/painel/servicos', signedIn: true })
+    const { user } = renderApp({ path: '/painel/servicos', signedInAs: 'owner' })
 
     await user.click(await screen.findByRole('button', { name: 'Editar Barba' }))
     await user.click(screen.getByLabelText('Aparece na página pública'))
@@ -196,7 +196,7 @@ describe('owner panel: services', () => {
 
 describe('owner panel: hours', () => {
   it('saves the week and refuses hours that close before they open', async () => {
-    const { user } = renderApp({ path: '/painel/horarios', signedIn: true })
+    const { user } = renderApp({ path: '/painel/horarios', signedInAs: 'owner' })
     await screen.findByRole('heading', { name: 'Expediente' })
 
     const tuesday = screen.getByRole('group', { name: 'Terça-feira' })
@@ -223,7 +223,7 @@ describe('owner panel: hours', () => {
   })
 
   it('blocks a date for the public page and frees it again', async () => {
-    const { user } = renderApp({ path: '/painel/horarios', signedIn: true })
+    const { user } = renderApp({ path: '/painel/horarios', signedInAs: 'owner' })
     await screen.findByRole('heading', { name: 'Folgas e bloqueios' })
 
     fireEvent.change(screen.getByLabelText('Data'), { target: { value: '2026-12-23' } })

@@ -1,4 +1,4 @@
-import { validateCustomer } from '../booking/customer'
+import { normalizeCustomer, validateCustomer } from '../booking/customer'
 import { getAvailableSlots } from '../scheduling/availability'
 import {
   addDays,
@@ -12,6 +12,8 @@ import type { BookingStatus, DateString, WorkingHours } from '../scheduling/type
 import { validateWorkingHours } from '../scheduling/workingHours'
 import { validateServiceInput } from './serviceInput'
 import {
+  EmailTakenError,
+  NotAllowedError,
   NotFoundError,
   NotSignedInError,
   SlotUnavailableError,
@@ -21,7 +23,9 @@ import {
   type BlockedDate,
   type Business,
   type Customer,
+  type CustomerBooking,
   type OwnerBooking,
+  type Role,
   type Service,
   type Session,
 } from './types'
@@ -36,6 +40,18 @@ export interface StoredBooking {
   customer: Customer
   status: BookingStatus
   cancelToken: string
+  /** The customer account that made it, when the customer was signed in. */
+  accountId?: string
+}
+
+/** An account as the mock stores it. Supabase Auth keeps only a hash of the password. */
+interface StoredAccount {
+  userId: string
+  email: string
+  password: string
+  role: Role
+  /** Customers only: the details used to fill the booking form. */
+  profile?: Customer
 }
 
 export interface MockApiOptions {
@@ -43,8 +59,8 @@ export interface MockApiOptions {
   bookings?: StoredBooking[]
   /** Fake network delay, so loading states can be seen in the browser. */
   latencyMs?: number
-  /** Start with the demo owner already signed in. */
-  signedIn?: boolean
+  /** Start with the demo owner or the demo customer already signed in. */
+  signedInAs?: Role
 }
 
 export const DEMO_BUSINESS: Business = {
@@ -60,7 +76,26 @@ export const DEMO_BUSINESS: Business = {
  * in the browser's memory. Real accounts come with Supabase Auth in step 5.
  */
 export const DEMO_LOGIN = { email: 'dono@exemplo.com', password: 'demo1234' }
-const DEMO_SESSION: Session = { userId: 'owner-1', email: DEMO_LOGIN.email }
+
+/** The fictional customer account of the demo, with a booking already made. */
+export const DEMO_CUSTOMER_LOGIN = { email: 'cliente@exemplo.com', password: 'demo1234' }
+const DEMO_CUSTOMER: Customer = {
+  name: 'Cliente Demonstração',
+  phone: '11900000099',
+  email: DEMO_CUSTOMER_LOGIN.email,
+}
+
+function demoAccounts(): StoredAccount[] {
+  return [
+    { userId: 'owner-1', role: 'owner', ...DEMO_LOGIN },
+    {
+      userId: 'customer-demo',
+      role: 'customer',
+      ...DEMO_CUSTOMER_LOGIN,
+      profile: { ...DEMO_CUSTOMER },
+    },
+  ]
+}
 
 export const DEMO_SERVICES: Service[] = [
   { id: 'haircut', name: 'Corte', durationMin: 30, priceCents: 4000 },
@@ -91,7 +126,41 @@ export const DEMO_BLOCKED_DATES: BlockedDate[] = [
 
 const DEMO_CUSTOMERS = ['Carlos Lima', 'Rafael Souza', 'Bruno Alves', 'Diego Martins']
 
-/** Fills the next two weeks with a few bookings so the demo does not look empty. */
+function isOpenOn(date: DateString): boolean {
+  return (
+    DEMO_WORKING_HOURS.some((h) => h.weekday === weekdayOf(date)) &&
+    !DEMO_BLOCKED_DATES.some((b) => b.date === date)
+  )
+}
+
+/** The nearest open day, walking from `date` one day at a time in `step` direction. */
+function nearestOpenDay(date: DateString, step: 1 | -1): DateString {
+  let day = date
+  while (!isOpenOn(day)) day = addDays(day, step)
+  return day
+}
+
+/** A booking of the demo customer at 11:00, a time the pattern below leaves free. */
+function demoCustomerBooking(date: DateString): StoredBooking {
+  const { timeZone } = DEMO_BUSINESS
+  const start = parseTime('11:00')
+  return {
+    id: `demo-customer-${date}`,
+    businessId: DEMO_BUSINESS.id,
+    serviceId: 'haircut',
+    start: zonedTimeToUtc(date, start, timeZone),
+    end: zonedTimeToUtc(date, start + 30, timeZone),
+    customer: { ...DEMO_CUSTOMER },
+    status: 'confirmed',
+    cancelToken: `demo-customer-token-${date}`,
+    accountId: 'customer-demo',
+  }
+}
+
+/**
+ * Fills the next two weeks with a few bookings so the demo does not look empty,
+ * and gives the demo customer one past and one upcoming booking.
+ */
 function demoBookings(): StoredBooking[] {
   const { timeZone } = DEMO_BUSINESS
   const today = dateIn(new Date(), timeZone)
@@ -100,12 +169,14 @@ function demoBookings(): StoredBooking[] {
     { time: '14:00', serviceId: 'haircut-beard' },
     { time: '15:30', serviceId: 'beard' },
   ]
-  const bookings: StoredBooking[] = []
+  const bookings: StoredBooking[] = [
+    demoCustomerBooking(nearestOpenDay(addDays(today, -3), -1)),
+    demoCustomerBooking(nearestOpenDay(addDays(today, 2), 1)),
+  ]
 
   for (let offset = 0; offset < 14; offset++) {
     const date = addDays(today, offset)
-    const isOpen = DEMO_WORKING_HOURS.some((h) => h.weekday === weekdayOf(date))
-    if (!isOpen || DEMO_BLOCKED_DATES.some((b) => b.date === date)) continue
+    if (!isOpenOn(date)) continue
 
     pattern.forEach(({ time, serviceId }, index) => {
       const service = DEMO_SERVICES.find((s) => s.id === serviceId)!
@@ -148,7 +219,14 @@ export function createMockApi(options: MockApiOptions = {}): Api {
   }))
   const latencyMs = options.latencyMs ?? 0
 
-  let session: Session | null = options.signedIn ? { ...DEMO_SESSION } : null
+  const accounts: StoredAccount[] = demoAccounts()
+  const sessionOf = (account: StoredAccount): Session => ({
+    userId: account.userId,
+    email: account.email,
+    role: account.role,
+  })
+  const startAccount = accounts.find((a) => a.role === options.signedInAs)
+  let session: Session | null = startAccount ? sessionOf(startAccount) : null
   const authListeners = new Set<(session: Session | null) => void>()
 
   const wait = () =>
@@ -161,8 +239,32 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     authListeners.forEach((listener) => listener(next))
   }
 
-  function requireOwner() {
+  /** Like Row Level Security: no session, or the wrong kind of account, is refused. */
+  function requireRole(role: Role): StoredAccount {
     if (!session) throw new NotSignedInError()
+    if (session.role !== role) throw new NotAllowedError()
+    const userId = session.userId
+    return accounts.find((a) => a.userId === userId)!
+  }
+
+  const requireOwner = () => requireRole('owner')
+
+  function toCustomerBooking(booking: StoredBooking): CustomerBooking {
+    const service = serviceOf(booking)
+    return {
+      id: booking.id,
+      cancelToken: booking.cancelToken,
+      status: booking.status,
+      start: booking.start,
+      end: booking.end,
+      customerName: booking.customer.name,
+      service: {
+        name: service.name,
+        durationMin: service.durationMin,
+        priceCents: service.priceCents,
+      },
+      business: { ...business },
+    }
   }
 
   /** Finds the free slot that starts exactly at `start`, or throws. */
@@ -250,9 +352,11 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         serviceId,
         start,
         end,
-        customer: { ...customer },
+        customer: normalizeCustomer(customer),
         status: 'confirmed',
         cancelToken,
+        // Signed in as a customer: the booking shows up under "Minha conta".
+        accountId: session?.role === 'customer' ? session.userId : undefined,
       })
       return { cancelToken }
     },
@@ -261,19 +365,8 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       await wait()
       const booking = bookings.find((b) => b.cancelToken === token)
       if (!booking) return null
-      const service = serviceOf(booking)
-      return {
-        status: booking.status,
-        start: booking.start,
-        end: booking.end,
-        customerName: booking.customer.name,
-        service: {
-          name: service.name,
-          durationMin: service.durationMin,
-          priceCents: service.priceCents,
-        },
-        business: { ...business },
-      }
+      const { id: _id, cancelToken: _token, ...details } = toCustomerBooking(booking)
+      return details
     },
 
     async cancelBooking(token) {
@@ -297,12 +390,31 @@ export function createMockApi(options: MockApiOptions = {}): Api {
 
     async signIn(email, password) {
       await wait()
-      const matches =
-        email.trim().toLowerCase() === DEMO_LOGIN.email &&
-        password === DEMO_LOGIN.password
-      if (!matches) throw new WrongCredentialsError()
-      setSession({ ...DEMO_SESSION })
-      return { ...DEMO_SESSION }
+      const account = accounts.find((a) => a.email === email.trim().toLowerCase())
+      // Same error for an unknown e-mail and a wrong password, so the login
+      // form cannot be used to find out who has an account.
+      if (!account || account.password !== password) throw new WrongCredentialsError()
+      setSession(sessionOf(account))
+      return sessionOf(account)
+    },
+
+    async signUp({ password, ...details }) {
+      await wait()
+      if (Object.keys(validateCustomer(details)).length > 0 || password.length < 8) {
+        throw new ValidationError('Invalid account details')
+      }
+      const profile = normalizeCustomer(details)
+      if (accounts.some((a) => a.email === profile.email)) throw new EmailTakenError()
+      const account: StoredAccount = {
+        userId: crypto.randomUUID(),
+        email: profile.email,
+        password,
+        role: 'customer',
+        profile,
+      }
+      accounts.push(account)
+      setSession(sessionOf(account))
+      return sessionOf(account)
     },
 
     async signOut() {
@@ -315,6 +427,39 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       return () => {
         authListeners.delete(listener)
       }
+    },
+
+    // ---------- Customer ----------
+
+    async getMyProfile() {
+      await wait()
+      return { ...requireRole('customer').profile! }
+    },
+
+    async listMyBookings() {
+      await wait()
+      const { userId } = requireRole('customer')
+      return bookings
+        .filter((b) => b.accountId === userId)
+        .sort((a, b) => a.start.getTime() - b.start.getTime())
+        .map(toCustomerBooking)
+    },
+
+    async cancelMyBooking(id) {
+      await wait()
+      const { userId } = requireRole('customer')
+      // Someone else's booking gets the same answer as one that does not exist.
+      const booking = bookings.find((b) => b.id === id && b.accountId === userId)
+      if (!booking) throw new NotFoundError('Booking')
+      if (booking.status !== 'confirmed') {
+        throw new ValidationError('Only confirmed bookings can be cancelled')
+      }
+      if (booking.start.getTime() <= Date.now()) {
+        throw new ValidationError(
+          'A booking that has already started cannot be cancelled',
+        )
+      }
+      booking.status = 'cancelled'
     },
 
     // ---------- Owner ----------
