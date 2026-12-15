@@ -2,7 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useApi } from '../data/apiContext'
 import { DEMO_CLINIC_LOGIN, DEMO_CUSTOMER_LOGIN, DEMO_LOGIN } from '../data/demoLogins'
-import { WrongCredentialsError, type Role } from '../data/types'
+import {
+  EmailNotConfirmedError,
+  TooManyAttemptsError,
+  WrongCredentialsError,
+  type Role,
+} from '../data/types'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useAuth } from './authContext'
 import { safeRedirect } from './redirect'
@@ -71,7 +76,11 @@ export function LoginPage({ role }: { role: Role }) {
       setError(
         caught instanceof WrongCredentialsError
           ? 'E-mail ou senha incorretos.'
-          : 'Não foi possível entrar. Tente de novo.',
+          : caught instanceof EmailNotConfirmedError
+            ? 'Confirme seu e-mail pelo link que enviamos e depois entre.'
+            : caught instanceof TooManyAttemptsError
+              ? 'Muitas tentativas seguidas. Espere um minuto e tente de novo.'
+              : 'Não foi possível entrar. Tente de novo.',
       )
       setIsSubmitting(false)
     }

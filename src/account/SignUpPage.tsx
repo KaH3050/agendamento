@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useAuth } from '../auth/authContext'
 import { safeRedirect } from '../auth/redirect'
 import { useApi } from '../data/apiContext'
-import { EmailTakenError, type SignUpInput } from '../data/types'
+import { EmailTakenError, TooManyAttemptsError, type SignUpInput } from '../data/types'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { MIN_PASSWORD_LENGTH, validateSignUp, type SignUpErrors } from './signUp'
 
@@ -57,6 +57,8 @@ export function SignUpPage() {
   const [errors, setErrors] = useState<SignUpErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  /** Set when the account was created but waits for its e-mail to be confirmed. */
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(null)
   const formRef = useRef<HTMLFormElement>(null)
 
   if (auth.status === 'signedIn' && auth.session.role === 'customer' && !isSubmitting) {
@@ -85,16 +87,41 @@ export function SignUpPage() {
 
     setIsSubmitting(true)
     try {
-      await api.signUp(values)
-      navigate(target, { replace: true })
+      const session = await api.signUp(values)
+      if (session) {
+        navigate(target, { replace: true })
+      } else {
+        setConfirmEmail(values.email.trim().toLowerCase())
+        setIsSubmitting(false)
+      }
     } catch (caught) {
       if (caught instanceof EmailTakenError) {
         setErrors({ email: 'Já existe uma conta com este e-mail. Entre com ela.' })
+      } else if (caught instanceof TooManyAttemptsError) {
+        setFormError('Muitas tentativas seguidas. Espere um minuto e tente de novo.')
       } else {
         setFormError('Não foi possível criar a conta. Tente de novo.')
       }
       setIsSubmitting(false)
     }
+  }
+
+  if (confirmEmail) {
+    return (
+      <div className="login">
+        <h1>Confirme seu e-mail</h1>
+        <p className="login__lead" role="status">
+          Sua conta foi criada. Enviamos um link para <strong>{confirmEmail}</strong>:
+          abra o link para ativar a conta e depois entre com seu e-mail e senha.
+        </p>
+        <p className="login__note">
+          Não chegou? Confira a caixa de spam. O link pode levar alguns minutos.
+        </p>
+        <Link className="primary-button" to="/conta/entrar" state={location.state}>
+          Ir para a entrada
+        </Link>
+      </div>
+    )
   }
 
   return (
@@ -167,8 +194,7 @@ export function SignUpPage() {
         </Link>
       </p>
       <p className="login__note">
-        Nesta demonstração a conta fica só na memória do navegador e some ao recarregar a
-        página.
+        É uma demonstração: as empresas e os profissionais são fictícios.
       </p>
     </div>
   )

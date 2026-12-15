@@ -10,6 +10,7 @@ import {
 } from './professionalInput'
 import { validateServiceInput } from './serviceInput'
 import {
+  EmailNotConfirmedError,
   EmailTakenError,
   LastProfessionalError,
   NotAllowedError,
@@ -17,6 +18,7 @@ import {
   NotSignedInError,
   ProfessionalHasBookingsError,
   SlotUnavailableError,
+  TooManyAttemptsError,
   ValidationError,
   WrongCredentialsError,
   type Api,
@@ -397,6 +399,8 @@ export function createSupabaseApi({ url, key }: SupabaseApiOptions): Api {
         email: email.trim().toLowerCase(),
         password,
       })
+      if (error?.code === 'email_not_confirmed') throw new EmailNotConfirmedError()
+      if (error?.status === 429) throw new TooManyAttemptsError()
       // Same error for an unknown e-mail and a wrong password.
       if (error || !data.user) throw new WrongCredentialsError()
       const session = await sessionOf(data.user)
@@ -417,14 +421,16 @@ export function createSupabaseApi({ url, key }: SupabaseApiOptions): Api {
       })
       if (error) {
         if (error.code === 'user_already_exists') throw new EmailTakenError()
+        // Each sign-up sends an e-mail, and Supabase limits how many per hour.
+        if (error.status === 429) throw new TooManyAttemptsError()
         throw new Error(error.message)
       }
       // With e-mail confirmation on, Supabase answers without a session and
       // with no identities for an e-mail that already has an account.
       if (data.user && data.user.identities?.length === 0) throw new EmailTakenError()
-      const session = await sessionOf(data.session?.user)
-      if (!session) throw new Error('Confirm your e-mail to finish signing up')
-      return session
+      // No session yet: the project asks new accounts to confirm their e-mail first.
+      if (!data.session) return null
+      return sessionOf(data.session.user)
     },
 
     async signOut() {

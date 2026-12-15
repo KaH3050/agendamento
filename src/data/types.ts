@@ -180,8 +180,12 @@ export interface BookingApi {
 export interface AuthApi {
   getSession(): Promise<Session | null>
   signIn(email: string, password: string): Promise<Session>
-  /** Creates a customer account and signs it in. Owners are never created here. */
-  signUp(input: SignUpInput): Promise<Session>
+  /**
+   * Creates a customer account. Owners are never created here. Answers with
+   * the new session, or with null when the account must first be confirmed
+   * through a link sent by e-mail.
+   */
+  signUp(input: SignUpInput): Promise<Session | null>
   signOut(): Promise<void>
   /** Calls the listener whenever the user signs in or out. Returns an unsubscribe function. */
   onAuthChange(listener: (session: Session | null) => void): () => void
@@ -256,6 +260,22 @@ export class NotAllowedError extends Error {
   constructor() {
     super('This account cannot do this')
     this.name = 'NotAllowedError'
+  }
+}
+
+/** The account exists, but its e-mail address has not been confirmed yet. */
+export class EmailNotConfirmedError extends Error {
+  constructor() {
+    super('Confirm your e-mail before signing in')
+    this.name = 'EmailNotConfirmedError'
+  }
+}
+
+/** Too many attempts in a short time; the back end asks to wait. */
+export class TooManyAttemptsError extends Error {
+  constructor() {
+    super('Too many attempts, try again in a minute')
+    this.name = 'TooManyAttemptsError'
   }
 }
 
