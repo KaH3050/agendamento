@@ -56,6 +56,12 @@ export function BookingCard({ booking, timeZone, now, onChanged }: BookingCardPr
           {booking.service.name}, {formatPrice(booking.service.priceCents)}
         </p>
         <p className="entry__professional">Com {booking.professional.name}</p>
+        {booking.note && (
+          <p className="entry__note">
+            <strong>Observação: </strong>
+            {booking.note}
+          </p>
+        )}
         <p className="entry__contact">
           <a href={`tel:+55${booking.customer.phone}`}>
             {formatPhone(booking.customer.phone)}

@@ -107,6 +107,7 @@ function BookingFlow({
       ? { ...account, phone: formatPhone(account.phone) }
       : { name: '', phone: '', email: '' },
   )
+  const [note, setNote] = useState('')
   // Times the server refused, hidden at once instead of waiting for a reload.
   const [refusedStarts, setRefusedStarts] = useState<number[]>([])
 
@@ -242,7 +243,7 @@ function BookingFlow({
     })
   }
 
-  async function confirm(details: Customer) {
+  async function confirm(details: Customer, bookingNote: string | undefined) {
     if (!service || !slot) return
     try {
       const { cancelToken } = await api.createBooking({
@@ -252,6 +253,7 @@ function BookingFlow({
         professionalId: professional?.id,
         start: slot.start,
         customer: details,
+        note: bookingNote,
       })
       navigate(`/agendamento/${cancelToken}`, { state: { justBooked: true } })
     } catch (error) {
@@ -421,6 +423,9 @@ function BookingFlow({
               <CustomerForm
                 values={customer}
                 onValuesChange={setCustomer}
+                note={note}
+                onNoteChange={setNote}
+                businessName={business.name}
                 onSubmit={confirm}
                 summary={
                   <dl className="summary">

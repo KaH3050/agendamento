@@ -1,4 +1,5 @@
 import { normalizeCustomer, validateCustomer } from '../booking/customer'
+import { normalizeNote, validateNote } from '../booking/note'
 import { isValidBookingRules, type BookingRules } from '../scheduling/bookingRules'
 import { getTeamSlots, pickProfessional } from '../scheduling/team'
 import { addDays, dateIn, isDateString, zonedTimeToUtc } from '../scheduling/time'
@@ -230,6 +231,15 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     }
   }
 
+  /**
+   * Every way of cancelling ends here. The note may hold health details and
+   * is no longer needed, so it goes too (data minimisation, LGPD).
+   */
+  function cancel(booking: StoredBooking) {
+    booking.status = 'cancelled'
+    booking.note = undefined
+  }
+
   function assertNotStarted(booking: StoredBooking, action: string) {
     if (booking.start.getTime() <= Date.now()) {
       throw new ValidationError(`A booking that has already started cannot be ${action}`)
@@ -285,7 +295,14 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         }))
     },
 
-    async createBooking({ businessId, serviceId, professionalId, start, customer }) {
+    async createBooking({
+      businessId,
+      serviceId,
+      professionalId,
+      start,
+      customer,
+      note,
+    }) {
       await wait()
       const record = recordOf(businessId)
       const service = services.find(
@@ -296,6 +313,9 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       // Never trust the browser: check everything again on the "server".
       if (Object.keys(validateCustomer(customer)).length > 0) {
         throw new ValidationError('Invalid customer details')
+      }
+      if (note !== undefined && (typeof note !== 'string' || validateNote(note))) {
+        throw new ValidationError('Invalid note')
       }
 
       // The start must be one of the free slots: inside working hours, not in
@@ -327,6 +347,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         start,
         end: slot.end,
         customer: normalizeCustomer(customer),
+        note: normalizeNote(note),
         status: 'confirmed',
         cancelToken,
         // Signed in as a customer: the booking shows up under "Minha conta".
@@ -348,7 +369,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       const booking = bookings.find((b) => b.cancelToken === token)
       if (!booking) throw new NotFoundError('Booking')
       assertNotStarted(booking, 'cancelled')
-      booking.status = 'cancelled'
+      cancel(booking)
     },
 
     // ---------- Auth ----------
@@ -425,7 +446,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         throw new ValidationError('Only confirmed bookings can be cancelled')
       }
       assertNotStarted(booking, 'cancelled')
-      booking.status = 'cancelled'
+      cancel(booking)
     },
 
     // ---------- Owner ----------
@@ -457,6 +478,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
               priceCents: service.priceCents,
             },
             professional: { id: professional.id, name: professional.name },
+            note: b.note,
           }
         })
     },
@@ -466,7 +488,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       const booking = findOwnBooking(requireOwner(), id)
       if (booking.status === 'cancelled') return
       assertNotStarted(booking, 'cancelled')
-      booking.status = 'cancelled'
+      cancel(booking)
     },
 
     async rescheduleBooking(id, start) {

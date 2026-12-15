@@ -11,6 +11,7 @@ const bookings = [
     start: new Date('2026-12-15T12:00:00Z'), // 09:00
     end: new Date('2026-12-15T12:30:00Z'),
     customer: { name: 'Ana Souza', phone: '11912345678', email: 'ana@exemplo.com' },
+    note: 'Primeira vez.\nPrefiro máquina 2.',
   }),
   storedBooking({
     id: 'bruno',
@@ -85,6 +86,9 @@ describe('owner panel: agenda', () => {
       'tel:+5511912345678',
     )
     expect(within(entryOf('Bruno Alves')).getByText('10:00')).toBeInTheDocument()
+    expect(
+      within(entryOf('Ana Souza')).getByText(/Prefiro máquina 2/),
+    ).toBeInTheDocument()
   })
 
   it('opens on today and moves between days and weeks', async () => {

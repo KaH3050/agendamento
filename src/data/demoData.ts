@@ -29,6 +29,8 @@ export interface StoredBooking {
   cancelToken: string
   /** The customer account that made it, when the customer was signed in. */
   accountId?: string
+  /** Only for the business's owner. See booking/note.ts. */
+  note?: string
 }
 
 /** An account as the mock stores it. Supabase Auth keeps only a hash of the password. */

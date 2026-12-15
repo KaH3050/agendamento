@@ -132,6 +132,35 @@ describe('public booking page', () => {
     expect(await screen.findByText('Pedro Santos')).toBeInTheDocument()
   })
 
+  it('takes an optional note that only the business owner sees', async () => {
+    const { user, api } = renderApp({ path: '/clinica-sorriso' })
+    await user.click(
+      await screen.findByRole('radio', { name: /Consulta de avaliação\s*30 min/ }),
+    )
+    await user.click(
+      await screen.findByRole('button', { name: 'quarta-feira, 16 de dezembro' }),
+    )
+    await user.click(screen.getByRole('radio', { name: '10:00' }))
+
+    const note = screen.getByLabelText('Observação (opcional)')
+    expect(note).toHaveAccessibleDescription(/Só a equipe vê/)
+    await user.type(note, 'Dor no dente do siso.')
+    await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
+    await user.type(screen.getByLabelText('Telefone com DDD'), '11912345678')
+    await user.type(screen.getByLabelText('E-mail'), 'ana@exemplo.com')
+    await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }))
+
+    // The confirmation page (and its link) leave the note out.
+    expect(
+      await screen.findByRole('heading', { name: 'Agendamento confirmado' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/siso/)).not.toBeInTheDocument()
+
+    await api.signIn('clinica@exemplo.com', 'demo1234')
+    const [booking] = await api.listBookings(new Date(0), new Date('2027-01-01'))
+    expect(booking.note).toBe('Dor no dente do siso.')
+  })
+
   it('shows what is wrong with the details and does not book', async () => {
     const { user } = renderApp()
     await chooseHaircutOnTuesday(user)

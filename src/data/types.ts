@@ -73,6 +73,11 @@ export interface NewBooking {
   professionalId?: string
   start: Date
   customer: Customer
+  /**
+   * Optional note for the business, such as the reason for a visit. Only that
+   * business's owner ever sees it, and it is erased if the booking is cancelled.
+   */
+  note?: string
 }
 
 /** What the person holding the cancel link can see about their booking. */
@@ -95,6 +100,8 @@ export interface OwnerBooking {
   customer: Customer
   service: Pick<Service, 'id' | 'name' | 'durationMin' | 'priceCents'>
   professional: Pick<Professional, 'id' | 'name'>
+  /** The customer's note. Only the owner's own calls return it. */
+  note?: string
 }
 
 /** Owners run a business; customers only book. Every account has exactly one. */

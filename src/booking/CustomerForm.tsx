@@ -1,6 +1,14 @@
-import { useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
+import {
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type ReactNode,
+} from 'react'
 import type { Customer } from '../data/types'
 import { normalizeCustomer, validateCustomer, type CustomerErrors } from './customer'
+import { MAX_NOTE_LENGTH, normalizeNote, validateNote } from './note'
 
 interface CustomerFormProps {
   /**
@@ -9,9 +17,14 @@ interface CustomerFormProps {
    */
   values: Customer
   onValuesChange: (values: Customer) => void
+  /** The optional note. Kept in the parent for the same reason as the values. */
+  note: string
+  onNoteChange: (note: string) => void
+  /** Who will read the note, for the hint under it. */
+  businessName: string
   /** Shown above the button so people see what they are confirming. */
   summary: ReactNode
-  onSubmit: (customer: Customer) => Promise<void>
+  onSubmit: (customer: Customer, note: string | undefined) => Promise<void>
 }
 
 const FIELDS: {
@@ -41,10 +54,15 @@ const FIELDS: {
 export function CustomerForm({
   values,
   onValuesChange,
+  note,
+  onNoteChange,
+  businessName,
   summary,
   onSubmit,
 }: CustomerFormProps) {
+  const noteId = useId()
   const [errors, setErrors] = useState<CustomerErrors>({})
+  const [noteError, setNoteError] = useState<string | undefined>()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -58,19 +76,20 @@ export function CustomerForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const found = validateCustomer(values)
+    const foundNote = validateNote(note)
     setErrors(found)
+    setNoteError(foundNote)
 
-    const firstInvalid = FIELDS.find((field) => found[field.name])
+    const firstInvalid =
+      FIELDS.find((field) => found[field.name])?.name ?? (foundNote && 'note')
     if (firstInvalid) {
-      formRef.current
-        ?.querySelector<HTMLInputElement>(`[name="${firstInvalid.name}"]`)
-        ?.focus()
+      formRef.current?.querySelector<HTMLElement>(`[name="${firstInvalid}"]`)?.focus()
       return
     }
 
     setIsSubmitting(true)
     try {
-      await onSubmit(normalizeCustomer(values))
+      await onSubmit(normalizeCustomer(values), normalizeNote(note))
     } finally {
       setIsSubmitting(false)
     }
@@ -103,6 +122,38 @@ export function CustomerForm({
           </div>
         )
       })}
+
+      <div className="field">
+        <label htmlFor={noteId}>Observação (opcional)</label>
+        <textarea
+          id={noteId}
+          name="note"
+          rows={3}
+          // May hold health details: do not let the browser keep it for autofill.
+          autoComplete="off"
+          maxLength={MAX_NOTE_LENGTH}
+          value={note}
+          onChange={(event) => {
+            onNoteChange(event.target.value)
+            setNoteError(undefined)
+          }}
+          aria-invalid={noteError ? true : undefined}
+          aria-describedby={noteError ? `${noteId}-error` : `${noteId}-hint`}
+        />
+        {noteError ? (
+          <p id={`${noteId}-error`} className="field__error">
+            {noteError}
+          </p>
+        ) : (
+          <p id={`${noteId}-hint`} className="field__hint">
+            Algo que {businessName} precisa saber antes do atendimento. Só a equipe vê.
+            Escreva apenas o necessário.
+          </p>
+        )}
+        <p className="field__count" aria-hidden="true">
+          {note.length}/{MAX_NOTE_LENGTH}
+        </p>
+      </div>
 
       {summary}
 
