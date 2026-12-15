@@ -1,30 +1,26 @@
 import { Link } from 'react-router'
 import { useAuth } from './auth/authContext'
-import { DEFAULT_BUSINESS_SLUG } from './config'
 import { useApi } from './data/apiContext'
 import { useAsync } from './lib/useAsync'
 import { useDocumentTitle } from './lib/useDocumentTitle'
 
 /**
- * The way in. Customers and the owner want different things, so the page
- * splits into two sides instead of mixing both in one menu.
+ * The way in. Customers pick a business (or open their account); owners go
+ * to their panel. The two sides never mix in one menu.
  */
 export function HomePage() {
+  useDocumentTitle(null)
   const api = useApi()
   const auth = useAuth()
-  const business = useAsync(() => api.getBusinessBySlug(DEFAULT_BUSINESS_SLUG), [api])
-  const name = business.status === 'success' && business.data ? business.data.name : null
-  useDocumentTitle(name)
-
+  const businesses = useAsync(() => api.listBusinesses(), [api])
   const role = auth.status === 'signedIn' ? auth.session.role : null
-  const bookingPath = `/${DEFAULT_BUSINESS_SLUG}`
 
   return (
     <div className="home">
       <header className="home__header">
         <p className="demo-note">Demonstração com dados fictícios</p>
-        <h1>{name ?? 'Agendamento online'}</h1>
-        <p className="home__lead">Escolha por onde quer entrar.</p>
+        <h1>Agendamento online</h1>
+        <p className="home__lead">Escolha onde quer marcar, ou entre na sua conta.</p>
       </header>
 
       <div className="home__sides">
@@ -33,19 +29,38 @@ export function HomePage() {
             Para clientes
           </h2>
 
-          <div className="home__door">
-            <h3>Marcar horário</h3>
-            <p>Escolha o serviço, o dia e o horário. Não precisa de conta.</p>
-            <Link className="primary-button" to={bookingPath}>
-              Marcar horário
-            </Link>
-          </div>
+          {businesses.status === 'loading' && <p className="empty">Carregando…</p>}
+          {businesses.status === 'error' && (
+            <p className="notice" role="alert">
+              Não foi possível carregar as empresas. Tente de novo.
+            </p>
+          )}
+          {businesses.status === 'success' && (
+            <ul className="business-list" aria-label="Empresas">
+              {businesses.data.map((business) => (
+                <li key={business.id} className="business-list__item">
+                  <div className="business-list__text">
+                    <p className="business-list__category">{business.category}</p>
+                    <h3>{business.name}</h3>
+                    <p className="business-list__address">{business.address}</p>
+                  </div>
+                  <Link
+                    className="primary-button"
+                    to={`/${business.slug}`}
+                    aria-label={`Marcar horário em ${business.name}`}
+                  >
+                    Marcar horário
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
 
           <div className="home__door">
             <h3>Minha conta</h3>
             <p>
-              Veja seus horários, cancele quando precisar e agende sem redigitar seus
-              dados.
+              Uma conta para todas as empresas: veja seus horários, cancele quando
+              precisar e agende sem redigitar seus dados.
             </p>
             {role === 'customer' ? (
               <Link className="secondary-button" to="/conta">
@@ -64,11 +79,14 @@ export function HomePage() {
 
         <section className="home__side home__side--owner" aria-labelledby="home-owner">
           <h2 id="home-owner" className="home__side-title">
-            Para o dono
+            Para donos
           </h2>
           <div className="home__door">
             <h3>Painel</h3>
-            <p>Agenda do dia e da semana, serviços e preços, expediente e folgas.</p>
+            <p>
+              Cada empresa tem o seu painel: agenda do dia e da semana, serviços e preços,
+              expediente e folgas.
+            </p>
             <Link className="secondary-button" to="/painel">
               {role === 'owner' ? 'Abrir o painel' : 'Entrar no painel'}
             </Link>

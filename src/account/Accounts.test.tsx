@@ -22,25 +22,27 @@ const accountBookings = [
 ]
 
 describe('home page', () => {
-  it('splits the way in between customers and the owner', async () => {
+  it('lists every business and splits the way in for customers and owners', async () => {
     renderApp({ path: '/' })
 
     const customers = screen.getByRole('region', { name: 'Para clientes' })
     expect(
-      within(customers).getByRole('link', { name: 'Marcar horário' }),
+      await within(customers).findByRole('link', {
+        name: 'Marcar horário em Barbearia Exemplo',
+      }),
     ).toHaveAttribute('href', '/barbearia-exemplo')
+    expect(
+      within(customers).getByRole('link', { name: 'Marcar horário em Clínica Sorriso' }),
+    ).toHaveAttribute('href', '/clinica-sorriso')
+    expect(within(customers).getByText('Odontologia')).toBeInTheDocument()
     expect(
       within(customers).getByRole('link', { name: 'Criar conta' }),
     ).toBeInTheDocument()
 
-    const owner = screen.getByRole('region', { name: 'Para o dono' })
-    expect(within(owner).getByRole('link', { name: 'Entrar no painel' })).toHaveAttribute(
-      'href',
-      '/painel',
-    )
+    const owners = screen.getByRole('region', { name: 'Para donos' })
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Barbearia Exemplo' }),
-    ).toBeInTheDocument()
+      within(owners).getByRole('link', { name: 'Entrar no painel' }),
+    ).toHaveAttribute('href', '/painel')
   })
 })
 
@@ -87,7 +89,9 @@ describe('customer accounts', () => {
       await screen.findByRole('heading', { name: 'Entrar na sua conta' }),
     ).toBeInTheDocument()
     await user.click(
-      screen.getByRole('button', { name: 'Preencher com a conta de demonstração' }),
+      screen.getByRole('button', {
+        name: 'Preencher com a conta de demonstração: Cliente',
+      }),
     )
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
 

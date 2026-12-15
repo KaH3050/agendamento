@@ -1,15 +1,15 @@
 import { normalizeCustomer, validateCustomer } from '../booking/customer'
 import { getAvailableSlots } from '../scheduling/availability'
-import {
-  addDays,
-  dateIn,
-  isDateString,
-  parseTime,
-  weekdayOf,
-  zonedTimeToUtc,
-} from '../scheduling/time'
-import type { BookingStatus, DateString, WorkingHours } from '../scheduling/types'
+import { dateIn, isDateString } from '../scheduling/time'
+import type { DateString, WorkingHours } from '../scheduling/types'
 import { validateWorkingHours } from '../scheduling/workingHours'
+import {
+  demoAccounts,
+  demoBookings,
+  DEMO_SEEDS,
+  type StoredAccount,
+  type StoredBooking,
+} from './demoData'
 import { validateServiceInput } from './serviceInput'
 import {
   EmailTakenError,
@@ -22,7 +22,6 @@ import {
   type Api,
   type BlockedDate,
   type Business,
-  type Customer,
   type CustomerBooking,
   type OwnerBooking,
   type Role,
@@ -30,190 +29,52 @@ import {
   type Session,
 } from './types'
 
-/** A booking as the mock "database" stores it. */
-export interface StoredBooking {
-  id: string
-  businessId: string
-  serviceId: string
-  start: Date
-  end: Date
-  customer: Customer
-  status: BookingStatus
-  cancelToken: string
-  /** The customer account that made it, when the customer was signed in. */
-  accountId?: string
-}
-
-/** An account as the mock stores it. Supabase Auth keeps only a hash of the password. */
-interface StoredAccount {
-  userId: string
-  email: string
-  password: string
-  role: Role
-  /** Customers only: the details used to fill the booking form. */
-  profile?: Customer
-}
+export {
+  DEMO_BUSINESS,
+  DEMO_CLINIC,
+  DEMO_CLINIC_LOGIN,
+  DEMO_CUSTOMER_LOGIN,
+  DEMO_LOGIN,
+  DEMO_SERVICES,
+  type StoredBooking,
+} from './demoData'
 
 export interface MockApiOptions {
   /** Starting bookings. Defaults to a few demo bookings over the next two weeks. */
   bookings?: StoredBooking[]
   /** Fake network delay, so loading states can be seen in the browser. */
   latencyMs?: number
-  /** Start with the demo owner or the demo customer already signed in. */
+  /**
+   * Start already signed in: 'owner' is the barbershop owner, 'customer' the
+   * demo customer.
+   */
   signedInAs?: Role
 }
 
-export const DEMO_BUSINESS: Business = {
-  id: 'business-1',
-  slug: 'barbearia-exemplo',
-  name: 'Barbearia Exemplo',
-  address: 'Rua Exemplo, 120, São Paulo, SP',
-  timeZone: 'America/Sao_Paulo',
-}
-
-/**
- * The fictional owner account of the demo. It only exists inside this mock,
- * in the browser's memory. Real accounts come with Supabase Auth in step 5.
- */
-export const DEMO_LOGIN = { email: 'dono@exemplo.com', password: 'demo1234' }
-
-/** The fictional customer account of the demo, with a booking already made. */
-export const DEMO_CUSTOMER_LOGIN = { email: 'cliente@exemplo.com', password: 'demo1234' }
-const DEMO_CUSTOMER: Customer = {
-  name: 'Cliente Demonstração',
-  phone: '11900000099',
-  email: DEMO_CUSTOMER_LOGIN.email,
-}
-
-function demoAccounts(): StoredAccount[] {
-  return [
-    { userId: 'owner-1', role: 'owner', ...DEMO_LOGIN },
-    {
-      userId: 'customer-demo',
-      role: 'customer',
-      ...DEMO_CUSTOMER_LOGIN,
-      profile: { ...DEMO_CUSTOMER },
-    },
-  ]
-}
-
-export const DEMO_SERVICES: Service[] = [
-  { id: 'haircut', name: 'Corte', durationMin: 30, priceCents: 4000 },
-  { id: 'beard', name: 'Barba', durationMin: 30, priceCents: 3000 },
-  { id: 'haircut-beard', name: 'Corte e barba', durationMin: 60, priceCents: 6500 },
-  { id: 'kids', name: 'Corte infantil', durationMin: 30, priceCents: 3500 },
-].map((service) => ({ ...service, businessId: DEMO_BUSINESS.id, active: true }))
-
-const WEEKDAY_HOURS = {
-  opens: '09:00',
-  closes: '19:00',
-  breakStart: '12:00',
-  breakEnd: '13:00',
-}
-
-export const DEMO_WORKING_HOURS: WorkingHours[] = [
-  { weekday: 2, ...WEEKDAY_HOURS },
-  { weekday: 3, ...WEEKDAY_HOURS },
-  { weekday: 4, ...WEEKDAY_HOURS },
-  { weekday: 5, ...WEEKDAY_HOURS },
-  { weekday: 6, opens: '08:00', closes: '17:00' },
-]
-
-export const DEMO_BLOCKED_DATES: BlockedDate[] = [
-  { date: '2026-12-25', reason: 'Natal' },
-  { date: '2027-01-01', reason: 'Ano-novo' },
-]
-
-const DEMO_CUSTOMERS = ['Carlos Lima', 'Rafael Souza', 'Bruno Alves', 'Diego Martins']
-
-function isOpenOn(date: DateString): boolean {
-  return (
-    DEMO_WORKING_HOURS.some((h) => h.weekday === weekdayOf(date)) &&
-    !DEMO_BLOCKED_DATES.some((b) => b.date === date)
-  )
-}
-
-/** The nearest open day, walking from `date` one day at a time in `step` direction. */
-function nearestOpenDay(date: DateString, step: 1 | -1): DateString {
-  let day = date
-  while (!isOpenOn(day)) day = addDays(day, step)
-  return day
-}
-
-/** A booking of the demo customer at 11:00, a time the pattern below leaves free. */
-function demoCustomerBooking(date: DateString): StoredBooking {
-  const { timeZone } = DEMO_BUSINESS
-  const start = parseTime('11:00')
-  return {
-    id: `demo-customer-${date}`,
-    businessId: DEMO_BUSINESS.id,
-    serviceId: 'haircut',
-    start: zonedTimeToUtc(date, start, timeZone),
-    end: zonedTimeToUtc(date, start + 30, timeZone),
-    customer: { ...DEMO_CUSTOMER },
-    status: 'confirmed',
-    cancelToken: `demo-customer-token-${date}`,
-    accountId: 'customer-demo',
-  }
-}
-
-/**
- * Fills the next two weeks with a few bookings so the demo does not look empty,
- * and gives the demo customer one past and one upcoming booking.
- */
-function demoBookings(): StoredBooking[] {
-  const { timeZone } = DEMO_BUSINESS
-  const today = dateIn(new Date(), timeZone)
-  const pattern = [
-    { time: '10:00', serviceId: 'haircut' },
-    { time: '14:00', serviceId: 'haircut-beard' },
-    { time: '15:30', serviceId: 'beard' },
-  ]
-  const bookings: StoredBooking[] = [
-    demoCustomerBooking(nearestOpenDay(addDays(today, -3), -1)),
-    demoCustomerBooking(nearestOpenDay(addDays(today, 2), 1)),
-  ]
-
-  for (let offset = 0; offset < 14; offset++) {
-    const date = addDays(today, offset)
-    if (!isOpenOn(date)) continue
-
-    pattern.forEach(({ time, serviceId }, index) => {
-      const service = DEMO_SERVICES.find((s) => s.id === serviceId)!
-      const startMin = parseTime(time)
-      const name = DEMO_CUSTOMERS[(offset + index) % DEMO_CUSTOMERS.length]
-      bookings.push({
-        id: `demo-${date}-${time}`,
-        businessId: DEMO_BUSINESS.id,
-        serviceId,
-        start: zonedTimeToUtc(date, startMin, timeZone),
-        end: zonedTimeToUtc(date, startMin + service.durationMin, timeZone),
-        customer: {
-          name,
-          phone: `1190000${String(offset * 10 + index).padStart(4, '0')}`,
-          email: `${name.split(' ')[0].toLowerCase()}@example.com`,
-        },
-        status: 'confirmed',
-        cancelToken: `demo-token-${date}-${time}`,
-      })
-    })
-  }
-  return bookings
+/** What the mock keeps for each business. In Supabase these become tables. */
+interface BusinessRecord {
+  business: Business
+  workingHours: WorkingHours[]
+  blockedDates: BlockedDate[]
 }
 
 /**
  * An in-memory stand-in for the back end. Each call to createMockApi starts
  * with its own copy of the data, so tests never affect each other.
  *
- * It behaves like a careful server: it validates every input again, and the
- * owner functions refuse to run without a signed-in owner (in Supabase, Row
- * Level Security will do this job).
+ * It behaves like a careful server: it validates every input again, and every
+ * call that needs an account checks which one (in Supabase, Row Level Security
+ * will do this job). An owner only ever reaches their own business.
  */
 export function createMockApi(options: MockApiOptions = {}): Api {
-  const business: Business = { ...DEMO_BUSINESS }
-  const services: Service[] = DEMO_SERVICES.map((s) => ({ ...s }))
-  let workingHours: WorkingHours[] = DEMO_WORKING_HOURS.map((h) => ({ ...h }))
-  let blockedDates: BlockedDate[] = DEMO_BLOCKED_DATES.map((b) => ({ ...b }))
+  const records: BusinessRecord[] = DEMO_SEEDS.map((seed) => ({
+    business: { ...seed.business },
+    workingHours: seed.workingHours.map((h) => ({ ...h })),
+    blockedDates: seed.blockedDates.map((b) => ({ ...b })),
+  }))
+  const services: Service[] = DEMO_SEEDS.flatMap((seed) =>
+    seed.services.map((s) => ({ ...s })),
+  )
   const bookings: StoredBooking[] = (options.bookings ?? demoBookings()).map((b) => ({
     ...b,
   }))
@@ -247,7 +108,19 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     return accounts.find((a) => a.userId === userId)!
   }
 
-  const requireOwner = () => requireRole('owner')
+  /** The signed-in owner's business. Every owner call goes through here. */
+  function requireOwner(): BusinessRecord {
+    const owner = requireRole('owner')
+    return records.find((r) => r.business.id === owner.businessId)!
+  }
+
+  function recordOf(businessId: string): BusinessRecord | undefined {
+    return records.find((r) => r.business.id === businessId)
+  }
+
+  function serviceOf(booking: StoredBooking): Service {
+    return services.find((s) => s.id === booking.serviceId)!
+  }
 
   function toCustomerBooking(booking: StoredBooking): CustomerBooking {
     const service = serviceOf(booking)
@@ -263,33 +136,44 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         durationMin: service.durationMin,
         priceCents: service.priceCents,
       },
-      business: { ...business },
+      business: { ...recordOf(booking.businessId)!.business },
     }
   }
 
-  /** Finds the free slot that starts exactly at `start`, or throws. */
-  function freeSlotAt(service: Service, start: Date, ignoreBookingId?: string) {
+  /**
+   * Finds the free slot that starts exactly at `start`, or throws. Only the
+   * business's own hours, days off and bookings count: a haircut at 10:00
+   * never blocks a dental check-up at 10:00.
+   */
+  function freeSlotAt(
+    record: BusinessRecord,
+    service: Service,
+    start: Date,
+    ignoreBookingId?: string,
+  ) {
+    const { business } = record
     const slot = getAvailableSlots({
       date: dateIn(start, business.timeZone),
       timeZone: business.timeZone,
       serviceDurationMin: service.durationMin,
-      workingHours,
-      blockedDates: blockedDates.map((b) => b.date),
-      bookings: bookings.filter((b) => b.id !== ignoreBookingId),
+      workingHours: record.workingHours,
+      blockedDates: record.blockedDates.map((b) => b.date),
+      bookings: bookings.filter(
+        (b) => b.businessId === business.id && b.id !== ignoreBookingId,
+      ),
       now: new Date(),
     }).find((s) => s.start.getTime() === start.getTime())
     if (!slot) throw new SlotUnavailableError()
     return slot
   }
 
-  function findOwnBooking(id: string): StoredBooking {
-    const booking = bookings.find((b) => b.id === id && b.businessId === business.id)
+  /** A booking of the owner's business. Others look like they do not exist. */
+  function findOwnBooking(record: BusinessRecord, id: string): StoredBooking {
+    const booking = bookings.find(
+      (b) => b.id === id && b.businessId === record.business.id,
+    )
     if (!booking) throw new NotFoundError('Booking')
     return booking
-  }
-
-  function serviceOf(booking: StoredBooking): Service {
-    return services.find((s) => s.id === booking.serviceId)!
   }
 
   function assertValidService(input: Parameters<Api['createService']>[0]) {
@@ -298,12 +182,24 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     }
   }
 
+  function assertNotStarted(booking: StoredBooking, action: string) {
+    if (booking.start.getTime() <= Date.now()) {
+      throw new ValidationError(`A booking that has already started cannot be ${action}`)
+    }
+  }
+
   return {
     // ---------- Public ----------
 
+    async listBusinesses() {
+      await wait()
+      return records.map((r) => ({ ...r.business }))
+    },
+
     async getBusinessBySlug(slug) {
       await wait()
-      return slug === business.slug ? { ...business } : null
+      const record = records.find((r) => r.business.slug === slug)
+      return record ? { ...record.business } : null
     },
 
     async listActiveServices(businessId) {
@@ -313,11 +209,13 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         .map((s) => ({ ...s }))
     },
 
-    async getSchedule() {
+    async getSchedule(businessId) {
       await wait()
+      const record = recordOf(businessId)
+      if (!record) throw new NotFoundError('Business')
       return {
-        workingHours: workingHours.map((h) => ({ ...h })),
-        blockedDates: blockedDates.map((b) => b.date),
+        workingHours: record.workingHours.map((h) => ({ ...h })),
+        blockedDates: record.blockedDates.map((b) => b.date),
       }
     },
 
@@ -330,10 +228,11 @@ export function createMockApi(options: MockApiOptions = {}): Api {
 
     async createBooking({ businessId, serviceId, start, customer }) {
       await wait()
+      const record = recordOf(businessId)
       const service = services.find(
         (s) => s.id === serviceId && s.businessId === businessId && s.active,
       )
-      if (!service) throw new ValidationError('Unknown service')
+      if (!record || !service) throw new ValidationError('Unknown service')
 
       // Never trust the browser: check everything again on the "server".
       if (Object.keys(validateCustomer(customer)).length > 0) {
@@ -343,7 +242,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       // The start must be one of the free slots: inside working hours, not in
       // the past, not on a blocked date and not overlapping a confirmed booking.
       // In Supabase the overlap part will also be an exclusion constraint.
-      const { end } = freeSlotAt(service, start)
+      const { end } = freeSlotAt(record, service, start)
 
       const cancelToken = crypto.randomUUID()
       bookings.push({
@@ -373,11 +272,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       await wait()
       const booking = bookings.find((b) => b.cancelToken === token)
       if (!booking) throw new NotFoundError('Booking')
-      if (booking.start.getTime() <= Date.now()) {
-        throw new ValidationError(
-          'A booking that has already started cannot be cancelled',
-        )
-      }
+      assertNotStarted(booking, 'cancelled')
       booking.status = 'cancelled'
     },
 
@@ -454,11 +349,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       if (booking.status !== 'confirmed') {
         throw new ValidationError('Only confirmed bookings can be cancelled')
       }
-      if (booking.start.getTime() <= Date.now()) {
-        throw new ValidationError(
-          'A booking that has already started cannot be cancelled',
-        )
-      }
+      assertNotStarted(booking, 'cancelled')
       booking.status = 'cancelled'
     },
 
@@ -466,13 +357,12 @@ export function createMockApi(options: MockApiOptions = {}): Api {
 
     async getMyBusiness() {
       await wait()
-      requireOwner()
-      return { ...business }
+      return { ...requireOwner().business }
     },
 
     async listBookings(from, to) {
       await wait()
-      requireOwner()
+      const { business } = requireOwner()
       return bookings
         .filter((b) => b.businessId === business.id && b.start < to && b.end > from)
         .sort((a, b) => a.start.getTime() - b.start.getTime())
@@ -496,42 +386,35 @@ export function createMockApi(options: MockApiOptions = {}): Api {
 
     async cancelBookingById(id) {
       await wait()
-      requireOwner()
-      const booking = findOwnBooking(id)
+      const booking = findOwnBooking(requireOwner(), id)
       if (booking.status === 'cancelled') return
-      if (booking.start.getTime() <= Date.now()) {
-        throw new ValidationError(
-          'A booking that has already started cannot be cancelled',
-        )
-      }
+      assertNotStarted(booking, 'cancelled')
       booking.status = 'cancelled'
     },
 
     async rescheduleBooking(id, start) {
       await wait()
-      requireOwner()
-      const booking = findOwnBooking(id)
+      const record = requireOwner()
+      const booking = findOwnBooking(record, id)
       if (booking.status !== 'confirmed') {
         throw new ValidationError('Only confirmed bookings can be rescheduled')
       }
-      if (booking.start.getTime() <= Date.now()) {
-        throw new ValidationError('A booking that has already started cannot be moved')
-      }
+      assertNotStarted(booking, 'moved')
       // The booking's own current time does not count as taken.
-      const slot = freeSlotAt(serviceOf(booking), start, booking.id)
+      const slot = freeSlotAt(record, serviceOf(booking), start, booking.id)
       booking.start = slot.start
       booking.end = slot.end
     },
 
     async listAllServices() {
       await wait()
-      requireOwner()
+      const { business } = requireOwner()
       return services.filter((s) => s.businessId === business.id).map((s) => ({ ...s }))
     },
 
     async createService(input) {
       await wait()
-      requireOwner()
+      const { business } = requireOwner()
       assertValidService(input)
       const service: Service = {
         ...input,
@@ -545,7 +428,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
 
     async updateService(id, input) {
       await wait()
-      requireOwner()
+      const { business } = requireOwner()
       assertValidService(input)
       const service = services.find((s) => s.id === id && s.businessId === business.id)
       if (!service) throw new NotFoundError('Service')
@@ -557,10 +440,10 @@ export function createMockApi(options: MockApiOptions = {}): Api {
 
     async getOwnerSchedule() {
       await wait()
-      requireOwner()
+      const record = requireOwner()
       return {
-        workingHours: workingHours.map((h) => ({ ...h })),
-        blockedDates: blockedDates
+        workingHours: record.workingHours.map((h) => ({ ...h })),
+        blockedDates: record.blockedDates
           .map((b) => ({ ...b }))
           .sort((a, b) => a.date.localeCompare(b.date)),
       }
@@ -568,29 +451,29 @@ export function createMockApi(options: MockApiOptions = {}): Api {
 
     async saveWorkingHours(hours) {
       await wait()
-      requireOwner()
+      const record = requireOwner()
       if (Object.keys(validateWorkingHours(hours)).length > 0) {
         throw new ValidationError('Invalid working hours')
       }
-      workingHours = hours.map((h) => ({ ...h }))
+      record.workingHours = hours.map((h) => ({ ...h }))
     },
 
     async addBlockedDate({ date, reason }) {
       await wait()
-      requireOwner()
+      const record = requireOwner()
       if (!isDateString(date) || reason.length > 80) {
         throw new ValidationError('Invalid blocked date')
       }
-      blockedDates = [
-        ...blockedDates.filter((b) => b.date !== date),
+      record.blockedDates = [
+        ...record.blockedDates.filter((b) => b.date !== date),
         { date, reason: reason.trim() },
       ]
     },
 
     async removeBlockedDate(date: DateString) {
       await wait()
-      requireOwner()
-      blockedDates = blockedDates.filter((b) => b.date !== date)
+      const record = requireOwner()
+      record.blockedDates = record.blockedDates.filter((b) => b.date !== date)
     },
   }
 }

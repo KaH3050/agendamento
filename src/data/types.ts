@@ -10,6 +10,8 @@ export interface Business {
   /** Used in the public URL, for example /barbearia-exemplo. */
   slug: string
   name: string
+  /** What kind of business it is, shown in the list: "Barbearia", "Odontologia". */
+  category: string
   address: string
   timeZone: string
 }
@@ -103,6 +105,8 @@ export interface CustomerBooking extends BookingDetails {
  * so none of them may return another customer's details.
  */
 export interface BookingApi {
+  /** Every business that takes bookings, for the home page. */
+  listBusinesses(): Promise<Business[]>
   getBusinessBySlug(slug: string): Promise<Business | null>
   listActiveServices(businessId: string): Promise<Service[]>
   getSchedule(businessId: string): Promise<Schedule>

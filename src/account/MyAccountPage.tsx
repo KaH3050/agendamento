@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { DEFAULT_BUSINESS_SLUG } from '../config'
 import { useApi } from '../data/apiContext'
 import type { CustomerBooking } from '../data/types'
 import { formatLongDate, formatPhone, formatPrice } from '../lib/format'
@@ -59,7 +58,7 @@ export function MyAccountPage() {
             </dd>
           </div>
           <div className="account__actions">
-            <Link className="primary-button" to={`/${DEFAULT_BUSINESS_SLUG}`}>
+            <Link className="primary-button" to="/">
               Marcar horário
             </Link>
             <button type="button" className="secondary-button" onClick={signOut}>
@@ -86,8 +85,7 @@ export function MyAccountPage() {
             <h2 id="upcoming-title">Próximos horários</h2>
             {upcoming.length === 0 ? (
               <p className="empty">
-                Nenhum horário marcado.{' '}
-                <Link to={`/${DEFAULT_BUSINESS_SLUG}`}>Marcar um horário</Link>
+                Nenhum horário marcado. <Link to="/">Marcar um horário</Link>
               </p>
             ) : (
               <ol className="entries">

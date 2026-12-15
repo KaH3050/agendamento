@@ -42,10 +42,24 @@ describe('owner panel: access', () => {
     )
 
     await user.click(
-      screen.getByRole('button', { name: 'Preencher com a conta de demonstração' }),
+      screen.getByRole('button', {
+        name: 'Preencher com a conta de demonstração: Barbearia Exemplo',
+      }),
     )
     await user.click(screen.getByRole('button', { name: 'Entrar' }))
     expect(await screen.findByRole('heading', { name: 'Serviços' })).toBeInTheDocument()
+  })
+
+  it('shows the clinic owner only the clinic', async () => {
+    const { user } = renderApp({ path: '/painel' })
+    await user.click(
+      await screen.findByRole('button', {
+        name: 'Preencher com a conta de demonstração: Clínica Sorriso',
+      }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(await screen.findByText('Clínica Sorriso')).toBeInTheDocument()
+    expect(screen.queryByText('Barbearia Exemplo')).not.toBeInTheDocument()
   })
 
   it('signs out and protects the panel again', async () => {

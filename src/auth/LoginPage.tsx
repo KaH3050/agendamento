@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 import { useApi } from '../data/apiContext'
-import { DEMO_CUSTOMER_LOGIN, DEMO_LOGIN } from '../data/mockApi'
+import { DEMO_CLINIC_LOGIN, DEMO_CUSTOMER_LOGIN, DEMO_LOGIN } from '../data/mockApi'
 import { WrongCredentialsError, type Role } from '../data/types'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useAuth } from './authContext'
@@ -11,16 +11,19 @@ import { safeRedirect } from './redirect'
 const AREAS = {
   owner: {
     title: 'Entrar no painel',
-    lead: 'Onde o dono vê a agenda e ajusta serviços e horários.',
-    demo: DEMO_LOGIN,
+    lead: 'Cada dono vê só a agenda, os serviços e os horários da própria empresa.',
+    demo: [
+      { label: 'Barbearia Exemplo', ...DEMO_LOGIN },
+      { label: 'Clínica Sorriso', ...DEMO_CLINIC_LOGIN },
+    ],
     wrongAccount:
       'Esta é uma conta de cliente. Para ver seus agendamentos, use a área do cliente.',
     otherArea: { to: '/conta/entrar', label: 'Sou cliente' },
   },
   customer: {
     title: 'Entrar na sua conta',
-    lead: 'Veja seus agendamentos e cancele quando precisar.',
-    demo: DEMO_CUSTOMER_LOGIN,
+    lead: 'Uma conta para todas as empresas: veja seus horários e cancele quando precisar.',
+    demo: [{ label: 'Cliente', ...DEMO_CUSTOMER_LOGIN }],
     wrongAccount: 'Esta é a conta do dono. Use a entrada do painel.',
     otherArea: { to: '/painel/entrar', label: 'Sou o dono' },
   },
@@ -74,9 +77,9 @@ export function LoginPage({ role }: { role: Role }) {
     }
   }
 
-  function fillDemo() {
-    setEmail(area.demo.email)
-    setPassword(area.demo.password)
+  function fillDemo(account: { email: string; password: string }) {
+    setEmail(account.email)
+    setPassword(account.password)
     setError(null)
   }
 
@@ -130,12 +133,22 @@ export function LoginPage({ role }: { role: Role }) {
       )}
 
       <div className="demo-box">
-        <p>
-          Conta de demonstração: {area.demo.email}, senha {area.demo.password}.
-        </p>
-        <button type="button" className="secondary-button" onClick={fillDemo}>
-          Preencher com a conta de demonstração
-        </button>
+        {area.demo.map((account) => (
+          <div key={account.email} className="demo-box__account">
+            <p>
+              {area.demo.length > 1 ? `${account.label}: ` : 'Conta de demonstração: '}
+              {account.email}, senha {account.password}.
+            </p>
+            <button
+              type="button"
+              className="secondary-button"
+              onClick={() => fillDemo(account)}
+              aria-label={`Preencher com a conta de demonstração: ${account.label}`}
+            >
+              Preencher
+            </button>
+          </div>
+        ))}
       </div>
 
       <nav className="login__back" aria-label="Outras entradas">
