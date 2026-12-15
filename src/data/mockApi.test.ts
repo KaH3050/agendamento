@@ -23,6 +23,8 @@ function request(overrides: Partial<NewBooking> = {}): NewBooking {
   return {
     businessId: DEMO_BUSINESS.id,
     serviceId: 'haircut',
+    // One agenda, so these tests are about time, not about the team.
+    professionalId: 'pro-joao',
     start: new Date('2026-12-15T12:00:00Z'),
     customer: { name: 'Ana Souza', phone: '11912345678', email: 'ana@exemplo.com' },
     ...overrides,
@@ -77,7 +79,12 @@ describe('mock back end: createBooking', () => {
       new Date('2026-12-16T00:00:00Z'),
     )
     expect(busy).toHaveLength(1)
-    expect(Object.keys(busy[0]).sort()).toEqual(['end', 'start', 'status'])
+    expect(Object.keys(busy[0]).sort()).toEqual([
+      'end',
+      'professionalId',
+      'start',
+      'status',
+    ])
   })
 })
 

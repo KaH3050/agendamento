@@ -52,6 +52,7 @@ export function OwnerLayout() {
           Agenda
         </NavLink>
         <NavLink to="/painel/servicos">Serviços</NavLink>
+        <NavLink to="/painel/equipe">Equipe</NavLink>
         <NavLink to="/painel/horarios">Horários</NavLink>
       </nav>
 

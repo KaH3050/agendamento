@@ -53,7 +53,7 @@ export function BookingDetailsPage() {
     )
   }
 
-  const { status, start, end, service, business } = booking.data
+  const { status, start, end, service, professional, business } = booking.data
   const isCancelled = status === 'cancelled'
   const hasStarted = start.getTime() <= now.getTime()
   const date = dateIn(start, business.timeZone)
@@ -79,7 +79,7 @@ export function BookingDetailsPage() {
       start,
       end,
       location: business.address,
-      description: `Para cancelar: ${window.location.href}`,
+      description: `Com ${professional.name}. Para cancelar: ${window.location.href}`,
     })
     const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
     const link = document.createElement('a')
@@ -113,6 +113,10 @@ export function BookingDetailsPage() {
           <dd>
             {service.name}, {formatDuration(service.durationMin)}
           </dd>
+        </div>
+        <div>
+          <dt>Com</dt>
+          <dd>{professional.name}</dd>
         </div>
         <div>
           <dt>Onde</dt>

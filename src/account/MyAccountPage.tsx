@@ -157,7 +157,8 @@ function AccountBooking({
           {isCancelled && <span className="tag">Cancelado</span>}
         </p>
         <p className="entry__service">
-          {booking.service.name}, {formatPrice(booking.service.priceCents)}
+          {booking.service.name} com {booking.professional.name},{' '}
+          {formatPrice(booking.service.priceCents)}
         </p>
         <p className="entry__contact">
           {booking.business.name}

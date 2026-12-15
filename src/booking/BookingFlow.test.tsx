@@ -10,8 +10,12 @@ function existingBooking(start: string, end: string) {
   return storedBooking({ id: 'existing', start: new Date(start), end: new Date(end) })
 }
 
-async function chooseHaircutOnTuesday(user: ReturnType<typeof userEvent.setup>) {
+async function chooseHaircutOnTuesday(
+  user: ReturnType<typeof userEvent.setup>,
+  professional?: string,
+) {
   await user.click(await screen.findByRole('radio', { name: /Corte\s*30 min/ }))
+  if (professional) await user.click(screen.getByRole('radio', { name: professional }))
   await user.click(
     await screen.findByRole('button', { name: 'terça-feira, 15 de dezembro' }),
   )
@@ -63,7 +67,8 @@ describe('public booking page', () => {
     const { user } = renderApp({
       bookings: [existingBooking('2026-12-15T12:00:00Z', '2026-12-15T12:30:00Z')],
     })
-    await chooseHaircutOnTuesday(user)
+    // The existing booking is João's.
+    await chooseHaircutOnTuesday(user, 'João Ribeiro')
 
     const agenda = screen.getByRole('group', { name: 'terça-feira, 15 de dezembro' })
     expect(within(agenda).queryByRole('radio', { name: '09:00' })).not.toBeInTheDocument()
@@ -79,6 +84,7 @@ describe('public booking page', () => {
         storedBooking({
           businessId: DEMO_CLINIC.id,
           serviceId: 'clinic-checkup',
+          professionalId: 'pro-ana',
           start: new Date('2026-12-15T17:00:00Z'),
           end: new Date('2026-12-15T17:30:00Z'),
         }),
@@ -87,6 +93,7 @@ describe('public booking page', () => {
     await user.click(
       await screen.findByRole('radio', { name: /Consulta de avaliação\s*30 min/ }),
     )
+    await user.click(screen.getByRole('radio', { name: 'Dra. Ana Lima' }))
     expect(
       screen.getByText('Agende com pelo menos 1 dia de antecedência.'),
     ).toBeInTheDocument()
@@ -102,6 +109,27 @@ describe('public booking page', () => {
     expect(offered('13:30')).not.toBeInTheDocument() // its own 10 minutes run into 14:00
     expect(offered('14:30')).not.toBeInTheDocument() // inside the 10 free minutes
     expect(offered('15:00')).toBeInTheDocument()
+  })
+
+  it('keeps a time open while anyone on the team is free', async () => {
+    const { user } = renderApp({
+      bookings: [existingBooking('2026-12-15T12:00:00Z', '2026-12-15T12:30:00Z')],
+    })
+    await chooseHaircutOnTuesday(user)
+    expect(screen.getByRole('radio', { name: /Sem preferência/ })).toBeChecked()
+
+    // João has 09:00, but Pedro is free.
+    const agenda = screen.getByRole('group', { name: 'terça-feira, 15 de dezembro' })
+    await user.click(within(agenda).getByRole('radio', { name: '09:00' }))
+    expect(screen.getByText('Quem estiver livre')).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText('Nome'), 'Ana Souza')
+    await user.type(screen.getByLabelText('Telefone com DDD'), '11912345678')
+    await user.type(screen.getByLabelText('E-mail'), 'ana@exemplo.com')
+    await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }))
+
+    // The confirmation says who will attend.
+    expect(await screen.findByText('Pedro Santos')).toBeInTheDocument()
   })
 
   it('shows what is wrong with the details and does not book', async () => {
@@ -122,13 +150,14 @@ describe('public booking page', () => {
 
   it('asks for another time when someone else books the same one first', async () => {
     const { api, user } = renderApp()
-    await chooseHaircutOnTuesday(user)
+    await chooseHaircutOnTuesday(user, 'João Ribeiro')
     await user.click(screen.getByRole('radio', { name: '09:00' }))
 
     // Another customer takes 09:00 while this one is still typing.
     await api.createBooking({
       businessId: DEMO_BUSINESS.id,
       serviceId: 'haircut',
+      professionalId: 'pro-joao',
       start: new Date('2026-12-15T12:00:00Z'),
       customer: {
         name: 'Outra pessoa',

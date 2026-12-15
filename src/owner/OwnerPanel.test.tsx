@@ -15,6 +15,7 @@ const bookings = [
   storedBooking({
     id: 'bruno',
     serviceId: 'beard',
+    professionalId: 'pro-pedro',
     start: new Date('2026-12-15T13:00:00Z'), // 10:00
     end: new Date('2026-12-15T13:30:00Z'),
     customer: { name: 'Bruno Alves', phone: '1131234567', email: 'bruno@exemplo.com' },
@@ -139,9 +140,15 @@ describe('owner panel: agenda', () => {
   })
 
   it('reschedules a booking to a free time only', async () => {
+    const carla = storedBooking({
+      id: 'carla',
+      start: new Date('2026-12-15T13:30:00Z'), // 10:30, with João like Ana
+      end: new Date('2026-12-15T14:00:00Z'),
+      customer: { name: 'Carla Dias', phone: '11955554444', email: 'carla@exemplo.com' },
+    })
     const { user } = renderApp({
       path: '/painel?dia=2026-12-15',
-      bookings,
+      bookings: [...bookings, carla],
       signedInAs: 'owner',
     })
     await screen.findByText('Ana Souza')
@@ -150,9 +157,11 @@ describe('owner panel: agenda', () => {
       within(entryOf('Ana Souza')).getByRole('button', { name: 'Remarcar' }),
     )
     const form = entryOf('Ana Souza')
-    // Bruno's 10:00 is taken and Ana's own 09:00 is where she already is.
+    // Ana stays with João. Carla's 10:30 is João's too, so it is taken; Bruno's
+    // 10:00 is with Pedro, so João is free then. 09:00 is where Ana already is.
     expect(await within(form).findByRole('radio', { name: '09:30' })).toBeInTheDocument()
-    expect(within(form).queryByRole('radio', { name: '10:00' })).not.toBeInTheDocument()
+    expect(within(form).getByRole('radio', { name: '10:00' })).toBeInTheDocument()
+    expect(within(form).queryByRole('radio', { name: '10:30' })).not.toBeInTheDocument()
     expect(within(form).queryByRole('radio', { name: '09:00' })).not.toBeInTheDocument()
 
     await user.click(within(form).getByRole('radio', { name: '11:00' }))
@@ -205,6 +214,61 @@ describe('owner panel: services', () => {
       await screen.findByRole('radio', { name: /^Corte\s*30 min/ }),
     ).toBeInTheDocument()
     expect(screen.queryByRole('radio', { name: /^Barba/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('owner panel: team', () => {
+  it('shows who attends each booking and filters the agenda by person', async () => {
+    const { user } = renderApp({
+      path: '/painel?dia=2026-12-15',
+      bookings,
+      signedInAs: 'owner',
+    })
+    expect(await screen.findByText('2 agendamentos')).toBeInTheDocument()
+    expect(
+      within(entryOf('Bruno Alves')).getByText('Com Pedro Santos'),
+    ).toBeInTheDocument()
+
+    await user.selectOptions(await screen.findByLabelText('Profissional'), 'João Ribeiro')
+    expect(await screen.findByText('1 agendamento')).toBeInTheDocument()
+    expect(screen.queryByText('Bruno Alves')).not.toBeInTheDocument()
+
+    // The filter stays when moving to the week view.
+    await user.click(screen.getByRole('button', { name: 'Semana' }))
+    expect(screen.getByLabelText('Profissional')).toHaveDisplayValue('João Ribeiro')
+  })
+
+  it('adds someone to the team and shows them to customers', async () => {
+    const { user, api } = renderApp({ path: '/painel/equipe', signedInAs: 'owner' })
+    await user.click(await screen.findByRole('button', { name: 'Adicionar pessoa' }))
+    const form = screen.getByRole('form', { name: 'Nova pessoa na equipe' })
+
+    await user.click(within(form).getByRole('button', { name: 'Salvar' }))
+    expect(within(form).getByLabelText('Nome')).toHaveAccessibleDescription(
+      'Informe o nome.',
+    )
+    expect(within(form).getByLabelText('Nome')).toHaveFocus()
+
+    await user.type(within(form).getByLabelText('Nome'), 'Lucas Prado')
+    await user.click(within(form).getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Lucas Prado entrou na equipe.',
+    )
+
+    const team = await api.listActiveProfessionals('business-1')
+    expect(team.map((p) => p.name)).toContain('Lucas Prado')
+  })
+
+  it('explains why someone with bookings cannot leave the agenda yet', async () => {
+    const { user } = renderApp({ path: '/painel/equipe', bookings, signedInAs: 'owner' })
+    await user.click(await screen.findByRole('button', { name: 'Editar Pedro Santos' }))
+    const form = screen.getByRole('form', { name: 'Editar Pedro Santos' })
+
+    await user.click(within(form).getByLabelText(/Atendendo/))
+    await user.click(within(form).getByRole('button', { name: 'Salvar' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent(
+      'Pedro Santos tem horários marcados.',
+    )
   })
 })
 

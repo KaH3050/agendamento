@@ -1,7 +1,14 @@
 import { addDays, dateIn, parseTime, weekdayOf, zonedTimeToUtc } from '../scheduling/time'
 import type { BookingRules } from '../scheduling/bookingRules'
 import type { BookingStatus, DateString, WorkingHours } from '../scheduling/types'
-import type { BlockedDate, Business, Customer, Role, Service } from './types'
+import type {
+  BlockedDate,
+  Business,
+  Customer,
+  Professional,
+  Role,
+  Service,
+} from './types'
 
 /**
  * The fictional businesses, accounts and bookings of the demo. They only
@@ -13,6 +20,8 @@ export interface StoredBooking {
   id: string
   businessId: string
   serviceId: string
+  /** Whose agenda it is on. */
+  professionalId: string
   start: Date
   end: Date
   customer: Customer
@@ -125,15 +134,22 @@ export interface DemoBusinessSeed {
   business: Business
   owner: { userId: string; email: string; password: string }
   services: Service[]
+  /** Fictional people who attend, in the order customers see them. */
+  professionals: Professional[]
   workingHours: WorkingHours[]
   blockedDates: BlockedDate[]
   rules: BookingRules
   /** Repeated on every open day of the next two weeks, so the agenda is not empty. */
-  pattern: { time: string; serviceId: string }[]
+  pattern: { time: string; serviceId: string; professionalId: string }[]
   /** Fictional people for the pattern above. */
   people: string[]
   /** A time the pattern leaves free, used for the demo customer's bookings. */
-  customerSlot: { time: string; serviceId: string; daysAhead: number }
+  customerSlot: {
+    time: string
+    serviceId: string
+    professionalId: string
+    daysAhead: number
+  }
 }
 
 export const DEMO_SEEDS: DemoBusinessSeed[] = [
@@ -141,33 +157,55 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
     business: DEMO_BUSINESS,
     owner: { userId: 'owner-1', ...DEMO_LOGIN },
     services: DEMO_SERVICES,
+    professionals: [
+      { id: 'pro-joao', name: 'João Ribeiro' },
+      { id: 'pro-pedro', name: 'Pedro Santos' },
+    ].map((p) => ({ ...p, businessId: DEMO_BUSINESS.id, active: true })),
     workingHours: DEMO_WORKING_HOURS,
     blockedDates: DEMO_BLOCKED_DATES,
     // Walk-in friendly: book up to an hour before, no gap between clients.
     rules: { minNoticeMin: 60, bufferMin: 0 },
     pattern: [
-      { time: '10:00', serviceId: 'haircut' },
-      { time: '14:00', serviceId: 'haircut-beard' },
-      { time: '15:30', serviceId: 'beard' },
+      { time: '10:00', serviceId: 'haircut', professionalId: 'pro-joao' },
+      { time: '14:00', serviceId: 'haircut-beard', professionalId: 'pro-joao' },
+      { time: '15:30', serviceId: 'beard', professionalId: 'pro-joao' },
+      { time: '10:00', serviceId: 'kids', professionalId: 'pro-pedro' },
+      { time: '16:00', serviceId: 'haircut', professionalId: 'pro-pedro' },
     ],
     people: ['Carlos Lima', 'Rafael Souza', 'Bruno Alves', 'Diego Martins'],
-    customerSlot: { time: '11:00', serviceId: 'haircut', daysAhead: 2 },
+    customerSlot: {
+      time: '11:00',
+      serviceId: 'haircut',
+      professionalId: 'pro-joao',
+      daysAhead: 2,
+    },
   },
   {
     business: DEMO_CLINIC,
     owner: { userId: 'owner-2', ...DEMO_CLINIC_LOGIN },
     services: CLINIC_SERVICES,
+    professionals: [
+      { id: 'pro-ana', name: 'Dra. Ana Lima' },
+      { id: 'pro-paulo', name: 'Dr. Paulo Freitas' },
+    ].map((p) => ({ ...p, businessId: DEMO_CLINIC.id, active: true })),
     workingHours: CLINIC_WORKING_HOURS,
     blockedDates: DEMO_BLOCKED_DATES,
     // A day ahead, and 10 minutes after each patient to get the room ready.
     rules: { minNoticeMin: 24 * 60, bufferMin: 10 },
     pattern: [
-      { time: '09:00', serviceId: 'clinic-cleaning' },
-      { time: '14:00', serviceId: 'clinic-checkup' },
-      { time: '15:00', serviceId: 'clinic-filling' },
+      { time: '09:00', serviceId: 'clinic-cleaning', professionalId: 'pro-ana' },
+      { time: '14:00', serviceId: 'clinic-checkup', professionalId: 'pro-ana' },
+      { time: '15:00', serviceId: 'clinic-filling', professionalId: 'pro-ana' },
+      { time: '10:00', serviceId: 'clinic-whitening', professionalId: 'pro-paulo' },
+      { time: '14:00', serviceId: 'clinic-cleaning', professionalId: 'pro-paulo' },
     ],
     people: ['Mariana Costa', 'Juliana Rocha', 'Paulo Mendes', 'Fernanda Dias'],
-    customerSlot: { time: '16:30', serviceId: 'clinic-checkup', daysAhead: 4 },
+    customerSlot: {
+      time: '16:30',
+      serviceId: 'clinic-checkup',
+      professionalId: 'pro-ana',
+      daysAhead: 4,
+    },
   },
 ]
 
@@ -215,19 +253,21 @@ function bookingAt(
   date: DateString,
   time: string,
   serviceId: string,
+  professionalId: string,
   customer: Customer,
 ): StoredBooking {
   const service = seed.services.find((s) => s.id === serviceId)!
   const start = parseTime(time)
   return {
-    id: `demo-${seed.business.id}-${date}-${time}`,
+    id: `demo-${professionalId}-${date}-${time}`,
     businessId: seed.business.id,
     serviceId,
+    professionalId,
     start: zonedTimeToUtc(date, start, seed.business.timeZone),
     end: zonedTimeToUtc(date, start + service.durationMin, seed.business.timeZone),
     customer,
     status: 'confirmed',
-    cancelToken: `demo-token-${seed.business.id}-${date}-${time}`,
+    cancelToken: `demo-token-${professionalId}-${date}-${time}`,
   }
 }
 
@@ -240,9 +280,9 @@ export function demoBookings(): StoredBooking[] {
 
   DEMO_SEEDS.forEach((seed, seedIndex) => {
     const today = dateIn(new Date(), seed.business.timeZone)
-    const { time, serviceId, daysAhead } = seed.customerSlot
+    const { time, serviceId, professionalId, daysAhead } = seed.customerSlot
     const forCustomer = (date: DateString) => ({
-      ...bookingAt(seed, date, time, serviceId, { ...DEMO_CUSTOMER }),
+      ...bookingAt(seed, date, time, serviceId, professionalId, { ...DEMO_CUSTOMER }),
       accountId: 'customer-demo',
     })
 
@@ -254,10 +294,10 @@ export function demoBookings(): StoredBooking[] {
     for (let offset = 0; offset < 14; offset++) {
       const date = addDays(today, offset)
       if (!isOpenOn(seed, date)) continue
-      seed.pattern.forEach(({ time, serviceId }, index) => {
+      seed.pattern.forEach(({ time, serviceId, professionalId }, index) => {
         const name = seed.people[(offset + index) % seed.people.length]
         bookings.push(
-          bookingAt(seed, date, time, serviceId, {
+          bookingAt(seed, date, time, serviceId, professionalId, {
             name,
             phone: `119${seedIndex + 1}${String(offset * 10 + index).padStart(7, '0')}`,
             email: `${name.split(' ')[0].toLowerCase()}@example.com`,

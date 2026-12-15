@@ -32,6 +32,7 @@ export function storedBooking(
     id: `booking-${overrides.start.toISOString()}`,
     businessId: DEMO_BUSINESS.id,
     serviceId: 'haircut',
+    professionalId: 'pro-joao',
     customer: { name: 'Outra pessoa', phone: '11900000000', email: 'outra@exemplo.com' },
     status: 'confirmed',
     cancelToken: `token-${overrides.start.toISOString()}`,

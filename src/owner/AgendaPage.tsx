@@ -20,8 +20,9 @@ import { useOwnerBusiness } from './ownerContext'
 type View = 'day' | 'week'
 
 /**
- * The owner's agenda. The day and the view live in the URL
- * (?dia=2026-12-15&vista=semana), so the back button and shared links work.
+ * The owner's agenda. The day, the view and the person live in the URL
+ * (?dia=2026-12-15&vista=semana&pessoa=pro-joao), so the back button and
+ * shared links work.
  */
 export function AgendaPage() {
   useDocumentTitle('Agenda')
@@ -34,6 +35,11 @@ export function AgendaPage() {
   const dayParam = params.get('dia')
   const date: DateString = isDateString(dayParam) ? dayParam : today
   const view: View = params.get('vista') === 'semana' ? 'week' : 'day'
+  const team = useAsync(() => api.listProfessionals(), [api])
+  const people = team.status === 'success' ? team.data : []
+  // An unknown id in the URL simply shows the whole team.
+  const personParam = params.get('pessoa')
+  const person = people.find((p) => p.id === personParam) ?? null
   const days = view === 'week' ? weekDates(date) : [date]
   const first = days[0]
   const last = days[days.length - 1]
@@ -47,10 +53,15 @@ export function AgendaPage() {
     [api, business.timeZone, first, last],
   )
 
-  function go(nextDate: DateString, nextView: View = view) {
+  function go(
+    nextDate: DateString,
+    nextView: View = view,
+    nextPerson: string | null = person?.id ?? null,
+  ) {
     const next = new URLSearchParams()
     if (nextDate !== today) next.set('dia', nextDate)
     if (nextView === 'week') next.set('vista', 'semana')
+    if (nextPerson) next.set('pessoa', nextPerson)
     setParams(next)
   }
 
@@ -60,6 +71,7 @@ export function AgendaPage() {
   const byDay = new Map<DateString, OwnerBooking[]>(days.map((day) => [day, []]))
   if (bookings.status === 'success') {
     for (const booking of bookings.data) {
+      if (person && booking.professional.id !== person.id) continue
       byDay.get(dateIn(booking.start, business.timeZone))?.push(booking)
     }
   }
@@ -87,6 +99,23 @@ export function AgendaPage() {
               Semana
             </button>
           </div>
+          {people.length > 1 && (
+            <label className="agenda-filter">
+              <span className="visually-hidden">Profissional</span>
+              <select
+                value={person?.id ?? ''}
+                onChange={(event) => go(date, view, event.target.value || null)}
+              >
+                <option value="">Toda a equipe</option>
+                {people.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.active ? '' : ' (fora da agenda)'}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="pager">
             <button
               type="button"
@@ -141,7 +170,10 @@ export function AgendaPage() {
               isToday={day === today}
               bookings={byDay.get(day) ?? []}
               timeZone={business.timeZone}
-              href={`?${new URLSearchParams(day === today ? {} : { dia: day })}`}
+              href={`?${new URLSearchParams({
+                ...(day === today ? {} : { dia: day }),
+                ...(person ? { pessoa: person.id } : {}),
+              })}`}
             />
           ))}
         </ol>

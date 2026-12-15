@@ -5,7 +5,7 @@ import { SlotUnavailableError, type OwnerBooking } from '../data/types'
 import { formatLongDate } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { useNow } from '../lib/useNow'
-import { getAvailableSlots } from '../scheduling/availability'
+import { getTeamSlots } from '../scheduling/team'
 import { addDays, dateIn, isDateString, zonedTimeToUtc } from '../scheduling/time'
 
 interface RescheduleFormProps {
@@ -46,7 +46,8 @@ export function RescheduleForm({
   const loaded = data.status === 'success' ? data.data : null
   const slots = useMemo(() => {
     if (!loaded) return []
-    return getAvailableSlots({
+    // Only this professional's agenda: the booking stays with them.
+    return getTeamSlots({
       date,
       timeZone,
       serviceDurationMin: booking.service.durationMin,
@@ -56,7 +57,10 @@ export function RescheduleForm({
       // booking still applies.
       bufferMin: loaded.schedule.rules.bufferMin,
       // The booking being moved does not block its own new time.
-      bookings: loaded.dayBookings.filter((b) => b.id !== booking.id),
+      bookings: loaded.dayBookings
+        .filter((b) => b.id !== booking.id)
+        .map((b) => ({ ...b, professionalId: b.professional.id })),
+      professionalIds: [booking.professional.id],
       now,
     }).filter((slot) => slot.start.getTime() !== booking.start.getTime())
   }, [loaded, date, timeZone, booking, now])

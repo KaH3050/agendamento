@@ -8,20 +8,22 @@ import {
   SlotUnavailableError,
   type Business,
   type Customer,
+  type PublicProfessional,
   type Schedule,
   type Service,
 } from '../data/types'
 import { formatDuration, formatLongDate, formatPhone, formatPrice } from '../lib/format'
 import { useAsync } from '../lib/useAsync'
 import { useNow } from '../lib/useNow'
-import { getAvailableSlots } from '../scheduling/availability'
 import { describeNotice } from '../scheduling/bookingRules'
 import { monthBounds, monthGrid, monthOf, type Month } from '../scheduling/calendar'
+import { getTeamSlots, type TeamSlot } from '../scheduling/team'
 import { addDays, dateIn, zonedTimeToUtc } from '../scheduling/time'
-import type { DateString, Slot } from '../scheduling/types'
+import type { DateString } from '../scheduling/types'
 import { NotFoundPage } from '../NotFoundPage'
 import { CustomerForm } from './CustomerForm'
 import { MonthCalendar } from './MonthCalendar'
+import { ProfessionalPicker } from './ProfessionalPicker'
 import { ServicePicker } from './ServicePicker'
 import { SlotPicker } from './SlotPicker'
 
@@ -38,14 +40,15 @@ export function BookingPage() {
   const page = useAsync(async () => {
     const business = await api.getBusinessBySlug(slug)
     if (!business) return null
-    const [services, schedule, account] = await Promise.all([
+    const [services, professionals, schedule, account] = await Promise.all([
       api.listActiveServices(business.id),
+      api.listActiveProfessionals(business.id),
       api.getSchedule(business.id),
       // Signed in as a customer: their details fill the form.
       // If that fails, booking still works with an empty form.
       isCustomer ? api.getMyProfile().catch(() => null) : null,
     ])
-    return { business, services, schedule, account }
+    return { business, services, professionals, schedule, account }
   }, [api, slug, isCustomer])
 
   // Wait to know who is signed in, so the form does not appear empty and then fill up.
@@ -67,12 +70,20 @@ export function BookingPage() {
 interface BookingFlowProps {
   business: Business
   services: Service[]
+  /** The team, in the order the owner listed them. */
+  professionals: PublicProfessional[]
   schedule: Schedule
   /** The signed-in customer's details, or null when booking without an account. */
   account: Customer | null
 }
 
-function BookingFlow({ business, services, schedule, account }: BookingFlowProps) {
+function BookingFlow({
+  business,
+  services,
+  professionals,
+  schedule,
+  account,
+}: BookingFlowProps) {
   useDocumentTitle(`Agendar em ${business.name}`)
   const api = useApi()
   const navigate = useNavigate()
@@ -85,6 +96,8 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
 
   // Only the choices are state. Everything else is calculated from them on each render.
   const [serviceId, setServiceId] = useState<string | null>(null)
+  // null is "no preference": the default, and the one with the most free times.
+  const [professionalId, setProfessionalId] = useState<string | null>(null)
   const [date, setDate] = useState<DateString | null>(null)
   const [slotStart, setSlotStart] = useState<number | null>(null)
   const [month, setMonth] = useState<Month>(monthOf(today))
@@ -98,6 +111,16 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
   const [refusedStarts, setRefusedStarts] = useState<number[]>([])
 
   const service = services.find((s) => s.id === serviceId) ?? null
+  const professional = professionals.find((p) => p.id === professionalId) ?? null
+  // With only one person there is nothing to choose, so the step is skipped.
+  const hasTeamChoice = professionals.length > 1
+  // Whose agendas to look at. Kept in useMemo so the slot lists below are not
+  // worked out again on every render just because this array is new.
+  const lookAt = useMemo(
+    () => (professionalId ? [professionalId] : professionals.map((p) => p.id)),
+    [professionalId, professionals],
+  )
+  const stepOffset = hasTeamChoice ? 1 : 0
 
   const busy = useAsync(() => {
     const { first, last } = monthBounds(month)
@@ -112,13 +135,13 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
   // when nothing it depends on has changed since the last render.
   const busyBookings = busy.status === 'success' ? busy.data : null
   const slotsByDate = useMemo(() => {
-    const result = new Map<DateString, Slot[]>()
+    const result = new Map<DateString, TeamSlot[]>()
     if (!service || !busyBookings) return result
     for (const day of monthGrid(month)) {
       if (!day || day < today || day > lastBookableDate) continue
       result.set(
         day,
-        getAvailableSlots({
+        getTeamSlots({
           date: day,
           timeZone: business.timeZone,
           serviceDurationMin: service.durationMin,
@@ -127,6 +150,7 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
           minNoticeMin: schedule.rules.minNoticeMin,
           bufferMin: schedule.rules.bufferMin,
           bookings: busyBookings,
+          professionalIds: lookAt,
           now,
         }),
       )
@@ -141,6 +165,7 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
     lastBookableDate,
     business.timeZone,
     schedule,
+    lookAt,
   ])
 
   // The chosen day has its own request, so paging the calendar to another
@@ -157,7 +182,7 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
   const dayBookings = dayBusy.status === 'success' ? dayBusy.data : null
   const daySlots = useMemo(() => {
     if (!service || !date || !dayBookings) return []
-    return getAvailableSlots({
+    return getTeamSlots({
       date,
       timeZone: business.timeZone,
       serviceDurationMin: service.durationMin,
@@ -166,15 +191,33 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
       minNoticeMin: schedule.rules.minNoticeMin,
       bufferMin: schedule.rules.bufferMin,
       bookings: dayBookings,
+      professionalIds: lookAt,
       now,
     }).filter((s) => !refusedStarts.includes(s.start.getTime()))
-  }, [service, date, dayBookings, business.timeZone, schedule, now, refusedStarts])
+  }, [
+    service,
+    date,
+    dayBookings,
+    business.timeZone,
+    schedule,
+    now,
+    refusedStarts,
+    lookAt,
+  ])
   const slot = daySlots.find((s) => s.start.getTime() === slotStart) ?? null
 
   function chooseService(id: string) {
     setServiceId(id)
     setSlotStart(null)
     setNotice(null)
+  }
+
+  function chooseProfessional(id: string | null) {
+    setProfessionalId(id)
+    setSlotStart(null)
+    setNotice(null)
+    // A time refused for one person may be free with another.
+    setRefusedStarts([])
   }
 
   function chooseDate(day: DateString) {
@@ -205,6 +248,8 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
       const { cancelToken } = await api.createBooking({
         businessId: business.id,
         serviceId: service.id,
+        // Left out for "no preference": the back end picks someone free.
+        professionalId: professional?.id,
         start: slot.start,
         customer: details,
       })
@@ -266,10 +311,23 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
             />
           </section>
 
+          {service && hasTeamChoice && (
+            <section className="step" aria-labelledby="step-professional">
+              <h2 id="step-professional">
+                <span className="step__number">2</span> Profissional
+              </h2>
+              <ProfessionalPicker
+                professionals={professionals}
+                selectedId={professionalId}
+                onSelect={chooseProfessional}
+              />
+            </section>
+          )}
+
           {service && (
             <section className="step" aria-labelledby="step-day">
               <h2 id="step-day">
-                <span className="step__number">2</span> Dia
+                <span className="step__number">{2 + stepOffset}</span> Dia
               </h2>
               {/* Explains why today, or tomorrow, can show no times at all. */}
               {noticeLine && <p className="step__hint">{noticeLine}</p>}
@@ -310,7 +368,7 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
           {service && date && (
             <section className="step" aria-labelledby="step-time">
               <h2 id="step-time">
-                <span className="step__number">3</span> Horário
+                <span className="step__number">{3 + stepOffset}</span> Horário
               </h2>
               {notice && (
                 <p className="notice" role="alert">
@@ -343,7 +401,7 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
             hidden={!(service && slot)}
           >
             <h2 id="step-details">
-              <span className="step__number">4</span> Seus dados
+              <span className="step__number">{4 + stepOffset}</span> Seus dados
             </h2>
             {account ? (
               <p className="account-note">
@@ -372,6 +430,12 @@ function BookingFlow({ business, services, schedule, account }: BookingFlowProps
                         {service.name}, {formatDuration(service.durationMin)}
                       </dd>
                     </div>
+                    {hasTeamChoice && (
+                      <div>
+                        <dt>Com</dt>
+                        <dd>{professional ? professional.name : 'Quem estiver livre'}</dd>
+                      </div>
+                    )}
                     <div>
                       <dt>Quando</dt>
                       <dd>

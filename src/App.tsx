@@ -11,6 +11,7 @@ import { AgendaPage } from './owner/AgendaPage'
 import { HoursPage } from './owner/HoursPage'
 import { OwnerLayout } from './owner/OwnerLayout'
 import { ServicesPage } from './owner/ServicesPage'
+import { TeamPage } from './owner/TeamPage'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
 
@@ -36,6 +37,7 @@ function App() {
             <Route element={<OwnerLayout />}>
               <Route index element={<AgendaPage />} />
               <Route path="servicos" element={<ServicesPage />} />
+              <Route path="equipe" element={<TeamPage />} />
               <Route path="horarios" element={<HoursPage />} />
             </Route>
           </Route>

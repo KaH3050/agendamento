@@ -1,7 +1,7 @@
 import { normalizeCustomer, validateCustomer } from '../booking/customer'
-import { getAvailableSlots } from '../scheduling/availability'
 import { isValidBookingRules, type BookingRules } from '../scheduling/bookingRules'
-import { dateIn, isDateString } from '../scheduling/time'
+import { getTeamSlots, pickProfessional } from '../scheduling/team'
+import { addDays, dateIn, isDateString, zonedTimeToUtc } from '../scheduling/time'
 import type { DateString, WorkingHours } from '../scheduling/types'
 import { validateWorkingHours } from '../scheduling/workingHours'
 import {
@@ -11,12 +11,15 @@ import {
   type StoredAccount,
   type StoredBooking,
 } from './demoData'
+import { validateProfessionalInput } from './professionalInput'
 import { validateServiceInput } from './serviceInput'
 import {
   EmailTakenError,
+  LastProfessionalError,
   NotAllowedError,
   NotFoundError,
   NotSignedInError,
+  ProfessionalHasBookingsError,
   SlotUnavailableError,
   ValidationError,
   WrongCredentialsError,
@@ -25,6 +28,8 @@ import {
   type Business,
   type CustomerBooking,
   type OwnerBooking,
+  type Professional,
+  type ProfessionalInput,
   type Role,
   type Service,
   type Session,
@@ -78,6 +83,9 @@ export function createMockApi(options: MockApiOptions = {}): Api {
   const services: Service[] = DEMO_SEEDS.flatMap((seed) =>
     seed.services.map((s) => ({ ...s })),
   )
+  const professionals: Professional[] = DEMO_SEEDS.flatMap((seed) =>
+    seed.professionals.map((p) => ({ ...p })),
+  )
   const bookings: StoredBooking[] = (options.bookings ?? demoBookings()).map((b) => ({
     ...b,
   }))
@@ -125,6 +133,14 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     return services.find((s) => s.id === booking.serviceId)!
   }
 
+  function professionalOf(booking: StoredBooking): Professional {
+    return professionals.find((p) => p.id === booking.professionalId)!
+  }
+
+  function activeProfessionals(businessId: string): Professional[] {
+    return professionals.filter((p) => p.businessId === businessId && p.active)
+  }
+
   function toCustomerBooking(booking: StoredBooking): CustomerBooking {
     const service = serviceOf(booking)
     return {
@@ -139,26 +155,29 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         durationMin: service.durationMin,
         priceCents: service.priceCents,
       },
+      professional: { name: professionalOf(booking).name },
       business: { ...recordOf(booking.businessId)!.business },
     }
   }
 
   /**
-   * Finds the free slot that starts exactly at `start`, or throws. Only the
-   * business's own hours, days off and bookings count: a haircut at 10:00
-   * never blocks a dental check-up at 10:00.
+   * Finds the free slot that starts exactly at `start` for one of
+   * `professionalIds`, or throws. Only the business's own hours, days off and
+   * bookings count, and each professional only their own agenda: a haircut at
+   * 10:00 with João never blocks Pedro, or the clinic, at 10:00.
    */
   function freeSlotAt(
     record: BusinessRecord,
     service: Service,
     start: Date,
+    professionalIds: string[],
     {
       ignoreBookingId,
       byOwner = false,
     }: { ignoreBookingId?: string; byOwner?: boolean } = {},
   ) {
     const { business } = record
-    const slot = getAvailableSlots({
+    const slot = getTeamSlots({
       date: dateIn(start, business.timeZone),
       timeZone: business.timeZone,
       serviceDurationMin: service.durationMin,
@@ -171,10 +190,20 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       bookings: bookings.filter(
         (b) => b.businessId === business.id && b.id !== ignoreBookingId,
       ),
+      professionalIds,
       now: new Date(),
     }).find((s) => s.start.getTime() === start.getTime())
     if (!slot) throw new SlotUnavailableError()
     return slot
+  }
+
+  /** Confirmed bookings of a business on the day of `start`, for sharing out work. */
+  function bookingsOnDayOf(record: BusinessRecord, start: Date): StoredBooking[] {
+    const { id, timeZone } = record.business
+    const day = dateIn(start, timeZone)
+    const from = zonedTimeToUtc(day, 0, timeZone)
+    const to = zonedTimeToUtc(addDays(day, 1), 0, timeZone)
+    return bookings.filter((b) => b.businessId === id && b.start >= from && b.start < to)
   }
 
   /** A booking of the owner's business. Others look like they do not exist. */
@@ -189,6 +218,15 @@ export function createMockApi(options: MockApiOptions = {}): Api {
   function assertValidService(input: Parameters<Api['createService']>[0]) {
     if (Object.keys(validateServiceInput(input)).length > 0) {
       throw new ValidationError('Invalid service')
+    }
+  }
+
+  function assertValidProfessional(input: ProfessionalInput) {
+    if (
+      typeof input.active !== 'boolean' ||
+      Object.keys(validateProfessionalInput(input)).length > 0
+    ) {
+      throw new ValidationError('Invalid professional')
     }
   }
 
@@ -219,6 +257,11 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         .map((s) => ({ ...s }))
     },
 
+    async listActiveProfessionals(businessId) {
+      await wait()
+      return activeProfessionals(businessId).map(({ id, name }) => ({ id, name }))
+    },
+
     async getSchedule(businessId) {
       await wait()
       const record = recordOf(businessId)
@@ -234,10 +277,15 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       await wait()
       return bookings
         .filter((b) => b.businessId === businessId && b.start < to && b.end > from)
-        .map(({ start, end, status }) => ({ start, end, status }))
+        .map(({ start, end, status, professionalId }) => ({
+          start,
+          end,
+          status,
+          professionalId,
+        }))
     },
 
-    async createBooking({ businessId, serviceId, start, customer }) {
+    async createBooking({ businessId, serviceId, professionalId, start, customer }) {
       await wait()
       const record = recordOf(businessId)
       const service = services.find(
@@ -253,15 +301,31 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       // The start must be one of the free slots: inside working hours, not in
       // the past, not on a blocked date and not overlapping a confirmed booking.
       // In Supabase the overlap part will also be an exclusion constraint.
-      const { end } = freeSlotAt(record, service, start)
+      // A chosen professional must be on this business's active team. With no
+      // preference, anyone free can take it.
+      const team = activeProfessionals(businessId).map((p) => p.id)
+      if (professionalId !== undefined && !team.includes(professionalId)) {
+        throw new ValidationError('Unknown professional')
+      }
+      const slot = freeSlotAt(
+        record,
+        service,
+        start,
+        professionalId === undefined ? team : [professionalId],
+      )
+      const assigned = pickProfessional(
+        slot.professionalIds,
+        bookingsOnDayOf(record, start),
+      )!
 
       const cancelToken = crypto.randomUUID()
       bookings.push({
         id: crypto.randomUUID(),
         businessId,
         serviceId,
+        professionalId: assigned,
         start,
-        end,
+        end: slot.end,
         customer: normalizeCustomer(customer),
         status: 'confirmed',
         cancelToken,
@@ -379,6 +443,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         .sort((a, b) => a.start.getTime() - b.start.getTime())
         .map((b): OwnerBooking => {
           const service = serviceOf(b)
+          const professional = professionalOf(b)
           return {
             id: b.id,
             status: b.status,
@@ -391,6 +456,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
               durationMin: service.durationMin,
               priceCents: service.priceCents,
             },
+            professional: { id: professional.id, name: professional.name },
           }
         })
     },
@@ -412,10 +478,17 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       }
       assertNotStarted(booking, 'moved')
       // The booking's own current time does not count as taken.
-      const slot = freeSlotAt(record, serviceOf(booking), start, {
-        ignoreBookingId: booking.id,
-        byOwner: true,
-      })
+      // The booking stays with the same professional.
+      const slot = freeSlotAt(
+        record,
+        serviceOf(booking),
+        start,
+        [booking.professionalId],
+        {
+          ignoreBookingId: booking.id,
+          byOwner: true,
+        },
+      )
       booking.start = slot.start
       booking.end = slot.end
     },
@@ -450,6 +523,53 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       // affects bookings made from now on.
       Object.assign(service, { ...input, name: input.name.trim() })
       return { ...service }
+    },
+
+    async listProfessionals() {
+      await wait()
+      const { business } = requireOwner()
+      return professionals
+        .filter((p) => p.businessId === business.id)
+        .map((p) => ({ ...p }))
+    },
+
+    async createProfessional(input) {
+      await wait()
+      const { business } = requireOwner()
+      assertValidProfessional(input)
+      const professional: Professional = {
+        id: crypto.randomUUID(),
+        businessId: business.id,
+        name: input.name.trim(),
+        active: input.active,
+      }
+      professionals.push(professional)
+      return { ...professional }
+    },
+
+    async updateProfessional(id, input) {
+      await wait()
+      const { business } = requireOwner()
+      assertValidProfessional(input)
+      const professional = professionals.find(
+        (p) => p.id === id && p.businessId === business.id,
+      )
+      if (!professional) throw new NotFoundError('Professional')
+
+      if (professional.active && !input.active) {
+        const hasUpcoming = bookings.some(
+          (b) =>
+            b.professionalId === id &&
+            b.status === 'confirmed' &&
+            b.start.getTime() > Date.now(),
+        )
+        // Customers already booked with them: move or cancel those first.
+        if (hasUpcoming) throw new ProfessionalHasBookingsError()
+        if (activeProfessionals(business.id).length === 1)
+          throw new LastProfessionalError()
+      }
+      Object.assign(professional, { name: input.name.trim(), active: input.active })
+      return { ...professional }
     },
 
     async getOwnerSchedule() {

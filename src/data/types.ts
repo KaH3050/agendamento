@@ -1,10 +1,6 @@
 import type { BookingRules } from '../scheduling/bookingRules'
-import type {
-  BookingStatus,
-  DateString,
-  ExistingBooking,
-  WorkingHours,
-} from '../scheduling/types'
+import type { TeamBooking } from '../scheduling/team'
+import type { BookingStatus, DateString, WorkingHours } from '../scheduling/types'
 
 export interface Business {
   id: string
@@ -26,6 +22,21 @@ export interface Service {
   priceCents: number
   active: boolean
 }
+
+/** Someone who attends customers. Each has their own agenda. */
+export interface Professional {
+  id: string
+  businessId: string
+  name: string
+  /** Inactive professionals keep their past bookings but take no new ones. */
+  active: boolean
+}
+
+/** What the owner fills in to add or change a professional. */
+export type ProfessionalInput = Pick<Professional, 'name' | 'active'>
+
+/** What customers see of a professional: just who they are. */
+export type PublicProfessional = Pick<Professional, 'id' | 'name'>
 
 /** What the owner fills in to add or change a service. */
 export type ServiceInput = Pick<Service, 'name' | 'durationMin' | 'priceCents' | 'active'>
@@ -58,6 +69,8 @@ export interface Customer {
 export interface NewBooking {
   businessId: string
   serviceId: string
+  /** Who attends. Left out for "no preference": the back end picks someone free. */
+  professionalId?: string
   start: Date
   customer: Customer
 }
@@ -69,6 +82,7 @@ export interface BookingDetails {
   end: Date
   customerName: string
   service: Pick<Service, 'name' | 'durationMin' | 'priceCents'>
+  professional: Pick<Professional, 'name'>
   business: Pick<Business, 'name' | 'slug' | 'address' | 'timeZone'>
 }
 
@@ -80,6 +94,7 @@ export interface OwnerBooking {
   end: Date
   customer: Customer
   service: Pick<Service, 'id' | 'name' | 'durationMin' | 'priceCents'>
+  professional: Pick<Professional, 'id' | 'name'>
 }
 
 /** Owners run a business; customers only book. Every account has exactly one. */
@@ -112,9 +127,11 @@ export interface BookingApi {
   listBusinesses(): Promise<Business[]>
   getBusinessBySlug(slug: string): Promise<Business | null>
   listActiveServices(businessId: string): Promise<Service[]>
+  /** The people customers can choose from, in the order the owner listed them. */
+  listActiveProfessionals(businessId: string): Promise<PublicProfessional[]>
   getSchedule(businessId: string): Promise<Schedule>
-  /** Times already taken, without any customer data. */
-  listBusyTimes(businessId: string, from: Date, to: Date): Promise<ExistingBooking[]>
+  /** Times already taken and by whom on the team, without any customer data. */
+  listBusyTimes(businessId: string, from: Date, to: Date): Promise<TeamBooking[]>
   /** Returns the secret token used in the cancel link. */
   createBooking(booking: NewBooking): Promise<{ cancelToken: string }>
   getBookingByToken(token: string): Promise<BookingDetails | null>
@@ -144,6 +161,10 @@ export interface OwnerApi {
   listAllServices(): Promise<Service[]>
   createService(input: ServiceInput): Promise<Service>
   updateService(id: string, input: ServiceInput): Promise<Service>
+  listProfessionals(): Promise<Professional[]>
+  createProfessional(input: ProfessionalInput): Promise<Professional>
+  /** Refuses to deactivate someone with upcoming bookings, or the last active person. */
+  updateProfessional(id: string, input: ProfessionalInput): Promise<Professional>
   getOwnerSchedule(): Promise<OwnerSchedule>
   saveWorkingHours(hours: WorkingHours[]): Promise<void>
   saveBookingRules(rules: BookingRules): Promise<void>
@@ -214,5 +235,21 @@ export class NotFoundError extends Error {
   constructor(what: string) {
     super(`${what} not found`)
     this.name = 'NotFoundError'
+  }
+}
+
+/** The professional still has upcoming bookings, so they cannot be deactivated yet. */
+export class ProfessionalHasBookingsError extends Error {
+  constructor() {
+    super('This professional has upcoming bookings')
+    this.name = 'ProfessionalHasBookingsError'
+  }
+}
+
+/** A business needs at least one active professional to take bookings. */
+export class LastProfessionalError extends Error {
+  constructor() {
+    super('At least one professional must stay active')
+    this.name = 'LastProfessionalError'
   }
 }

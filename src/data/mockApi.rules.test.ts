@@ -25,6 +25,7 @@ function checkup(start: Date): NewBooking {
   return {
     businessId: DEMO_CLINIC.id,
     serviceId: 'clinic-checkup',
+    professionalId: 'pro-ana',
     start,
     customer: { name: 'Ana Souza', phone: '11912345678', email: 'ana@exemplo.com' },
   }
