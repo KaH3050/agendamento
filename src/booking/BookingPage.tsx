@@ -323,6 +323,11 @@ function BookingFlow({
                 selectedId={professionalId}
                 onSelect={chooseProfessional}
               />
+              {professionals.some((p) => p.photoUrl) && (
+                <p className="team-picker__credit">
+                  Pessoas e fotos fictícias, geradas por IA para a demonstração.
+                </p>
+              )}
             </section>
           )}
 

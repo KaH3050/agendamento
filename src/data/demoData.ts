@@ -160,8 +160,8 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
     owner: { userId: 'owner-1', ...DEMO_LOGIN },
     services: DEMO_SERVICES,
     professionals: [
-      { id: 'pro-joao', name: 'João Ribeiro' },
-      { id: 'pro-pedro', name: 'Pedro Santos' },
+      { id: 'pro-joao', name: 'João Ribeiro', photoUrl: '/team/pro-joao.webp' },
+      { id: 'pro-pedro', name: 'Pedro Santos', photoUrl: '/team/pro-pedro.webp' },
     ].map((p) => ({ ...p, businessId: DEMO_BUSINESS.id, active: true })),
     workingHours: DEMO_WORKING_HOURS,
     blockedDates: DEMO_BLOCKED_DATES,
@@ -187,8 +187,8 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
     owner: { userId: 'owner-2', ...DEMO_CLINIC_LOGIN },
     services: CLINIC_SERVICES,
     professionals: [
-      { id: 'pro-ana', name: 'Dra. Ana Lima' },
-      { id: 'pro-paulo', name: 'Dr. Paulo Freitas' },
+      { id: 'pro-ana', name: 'Dra. Ana Lima', photoUrl: '/team/pro-ana.webp' },
+      { id: 'pro-paulo', name: 'Dr. Paulo Freitas', photoUrl: '/team/pro-paulo.webp' },
     ].map((p) => ({ ...p, businessId: DEMO_CLINIC.id, active: true })),
     workingHours: CLINIC_WORKING_HOURS,
     blockedDates: DEMO_BLOCKED_DATES,

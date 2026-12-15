@@ -41,8 +41,8 @@ describe('mock back end: professionals', () => {
   it("lists each business's own team", async () => {
     const api = createMockApi({ bookings: [] })
     expect(await api.listActiveProfessionals(DEMO_BUSINESS.id)).toEqual([
-      { id: 'pro-joao', name: 'João Ribeiro' },
-      { id: 'pro-pedro', name: 'Pedro Santos' },
+      { id: 'pro-joao', name: 'João Ribeiro', photoUrl: '/team/pro-joao.webp' },
+      { id: 'pro-pedro', name: 'Pedro Santos', photoUrl: '/team/pro-pedro.webp' },
     ])
     const clinic = await api.listActiveProfessionals(DEMO_CLINIC.id)
     expect(clinic.map((p) => p.name)).toEqual(['Dra. Ana Lima', 'Dr. Paulo Freitas'])

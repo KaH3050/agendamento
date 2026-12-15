@@ -28,6 +28,8 @@ export interface Professional {
   id: string
   businessId: string
   name: string
+  /** Profile photo, if any. Without one, the initials are shown. */
+  photoUrl?: string
   /** Inactive professionals keep their past bookings but take no new ones. */
   active: boolean
 }
@@ -36,7 +38,7 @@ export interface Professional {
 export type ProfessionalInput = Pick<Professional, 'name' | 'active'>
 
 /** What customers see of a professional: just who they are. */
-export type PublicProfessional = Pick<Professional, 'id' | 'name'>
+export type PublicProfessional = Pick<Professional, 'id' | 'name' | 'photoUrl'>
 
 /** What the owner fills in to add or change a service. */
 export type ServiceInput = Pick<Service, 'name' | 'durationMin' | 'priceCents' | 'active'>

@@ -269,7 +269,11 @@ export function createMockApi(options: MockApiOptions = {}): Api {
 
     async listActiveProfessionals(businessId) {
       await wait()
-      return activeProfessionals(businessId).map(({ id, name }) => ({ id, name }))
+      return activeProfessionals(businessId).map(({ id, name, photoUrl }) => ({
+        id,
+        name,
+        photoUrl,
+      }))
     },
 
     async getSchedule(businessId) {
