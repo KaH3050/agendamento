@@ -20,7 +20,10 @@ export function HomePage() {
       <header className="home__header">
         <p className="demo-note">Demonstração com dados fictícios</p>
         <h1>Agendamento online</h1>
-        <p className="home__lead">Escolha onde quer marcar, ou entre na sua conta.</p>
+        <p className="home__lead">
+          Escolha onde quer marcar: os horários livres aparecem na hora, sem ligar nem
+          esperar resposta.
+        </p>
       </header>
 
       <div className="home__sides">
@@ -36,21 +39,47 @@ export function HomePage() {
             </p>
           )}
           {businesses.status === 'success' && (
-            <ul className="business-list" aria-label="Empresas">
+            <ul className="venue-cards" aria-label="Empresas">
               {businesses.data.map((business) => (
-                <li key={business.id} className="business-list__item">
-                  <div className="business-list__text">
-                    <p className="business-list__category">{business.category}</p>
-                    <h3>{business.name}</h3>
-                    <p className="business-list__address">{business.address}</p>
+                <li key={business.id} className="venue-card">
+                  <div className="venue-card__media">
+                    {business.coverUrl && (
+                      <img
+                        className="venue-card__cover"
+                        src={business.coverUrl}
+                        alt=""
+                        width={1280}
+                        height={720}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
+                    {business.logoUrl && (
+                      <img
+                        className="venue-card__logo"
+                        src={business.logoUrl}
+                        alt=""
+                        width={56}
+                        height={56}
+                      />
+                    )}
                   </div>
-                  <Link
-                    className="primary-button"
-                    to={`/${business.slug}`}
-                    aria-label={`Marcar horário em ${business.name}`}
-                  >
-                    Marcar horário
-                  </Link>
+                  <div className="venue-card__body">
+                    <p className="venue-card__category">{business.category}</p>
+                    <h3 className="venue-card__name">{business.name}</h3>
+                    {business.tagline && (
+                      <p className="venue-card__tagline">{business.tagline}</p>
+                    )}
+                    <p className="venue-card__address">{business.address}</p>
+                    {/* Its ::after covers the whole card, so a tap anywhere opens the page. */}
+                    <Link
+                      className="primary-button venue-card__link"
+                      to={`/${business.slug}`}
+                      aria-label={`Marcar horário em ${business.name}`}
+                    >
+                      Marcar horário
+                    </Link>
+                  </div>
                 </li>
               ))}
             </ul>

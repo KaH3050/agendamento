@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import type { PublicProfessional } from '../data/types'
 
 /** "Dra. Ana Lima" → "AL": titles are skipped, then first and last name. */
 function initialsOf(name: string): string {
@@ -9,8 +8,9 @@ function initialsOf(name: string): string {
 }
 
 interface AvatarProps {
-  professional: Pick<PublicProfessional, 'name' | 'photoUrl'>
-  size?: 'small' | 'large'
+  /** A professional or a customer: anyone with a name and maybe a photo. */
+  person: { name: string; photoUrl?: string }
+  size?: 'small' | 'large' | 'huge'
 }
 
 /**
@@ -18,9 +18,9 @@ interface AvatarProps {
  * The name is always written next to it, so the image itself is decorative.
  * If the photo fails to load, the initials take its place.
  */
-export function Avatar({ professional, size = 'large' }: AvatarProps) {
+export function Avatar({ person, size = 'large' }: AvatarProps) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
-  const photoUrl = professional.photoUrl !== failedUrl ? professional.photoUrl : undefined
+  const photoUrl = person.photoUrl !== failedUrl ? person.photoUrl : undefined
 
   return (
     <span className={`avatar avatar--${size}`} aria-hidden="true">
@@ -33,7 +33,7 @@ export function Avatar({ professional, size = 'large' }: AvatarProps) {
           onError={() => setFailedUrl(photoUrl)}
         />
       ) : (
-        <span className="avatar__initials">{initialsOf(professional.name)}</span>
+        <span className="avatar__initials">{initialsOf(person.name)}</span>
       )}
     </span>
   )

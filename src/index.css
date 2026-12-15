@@ -1282,6 +1282,7 @@ button:disabled {
 
 .site-footer__brand {
   display: flex;
+  text-decoration: none;
   align-items: center;
   gap: 0.75rem;
   font-family: var(--font-display);
@@ -1326,12 +1327,67 @@ a.secondary-button {
 }
 
 .site-header__home {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
   font-family: var(--font-display);
   font-size: 0.75rem;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--text);
   text-decoration: none;
+}
+
+.site-header__mark {
+  width: 1.75rem;
+  height: auto;
+}
+
+/* On a business's page: its logo and name, in its own heading font. */
+.site-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.site-header__logo {
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.625rem;
+}
+
+.site-header__name {
+  overflow: hidden;
+  font-family: var(--font-head);
+  font-size: 1.125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+:root[data-theme='barbearia'] .site-header__name {
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.site-header nav a.site-header__account {
+  gap: 0.5rem;
+}
+
+.site-header nav a.site-header__account:has(img) {
+  padding-left: 0.25rem;
+}
+
+.site-header__photo {
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 .site-header nav a {
@@ -1349,7 +1405,8 @@ a.secondary-button {
 }
 
 @media (hover: hover) {
-  .site-header__home:hover {
+  .site-header__home:hover,
+  .site-header__brand:hover {
     color: var(--ink);
   }
 
@@ -1511,37 +1568,76 @@ a.secondary-button {
   font-size: 0.9375rem;
 }
 
-/* Each business is one ruled line: what it is, where, and the way in. */
-.business-list {
+/*
+ * Each business as a card: a photo of the place with its logo on the corner,
+ * then what it is and where. The whole card opens the booking page.
+ */
+.venue-cards {
   display: grid;
-  margin: 0;
+  gap: 1rem;
+  margin: 1rem 0 0.5rem;
   padding: 0;
   list-style: none;
 }
 
-.business-list__item {
+.venue-card {
+  position: relative;
   display: grid;
-  justify-items: start;
-  gap: 1rem 1.5rem;
-  padding: 1.25rem 0;
-  border-bottom: 1px solid var(--rule);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-panel);
+  background: var(--field);
+  transition: border-color 0.2s;
 }
 
-/* From tablet width the button keeps one column, whatever the address length. */
-@media (min-width: 36rem) {
-  .business-list__item {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+@media (hover: hover) {
+  .venue-card:hover {
+    border-color: var(--ink);
+  }
+
+  .venue-card:hover .venue-card__cover {
+    transform: scale(1.03);
   }
 }
 
-.business-list__text {
-  display: grid;
-  gap: 0.25rem;
-  min-width: 0;
+.venue-card:has(.venue-card__link:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 
-.business-list__category {
+.venue-card__media {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.venue-card__cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease-out;
+}
+
+.venue-card__logo {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 1rem;
+  box-shadow: 0 0.5rem 1.25rem -0.5rem rgb(0 0 0 / 0.6);
+}
+
+.venue-card__body {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.venue-card__category {
   font-family: var(--font-display);
   font-size: 0.625rem;
   letter-spacing: 0.2em;
@@ -1549,15 +1645,109 @@ a.secondary-button {
   color: var(--ink);
 }
 
-.business-list__text h3 {
+.venue-card__name {
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.2;
 }
 
-.business-list__address {
+.venue-card__tagline {
+  color: var(--text);
+}
+
+.venue-card__address {
   color: var(--muted);
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
+}
+
+.venue-card__link {
+  margin-top: 0.75rem;
+}
+
+.venue-card__link:focus-visible {
+  outline: none;
+}
+
+.venue-card__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+/* Wide enough: photo on the left, words on the right. */
+@media (min-width: 36rem) {
+  .venue-card {
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  }
+
+  .venue-card__media {
+    aspect-ratio: auto;
+    min-height: 13rem;
+  }
+
+  .venue-card__body {
+    align-content: center;
+    padding: 1.25rem 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .venue-card__cover {
+    transition: none;
+  }
+}
+
+/* ---------- Profile photo ---------- */
+.profile-photo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.profile-photo__controls {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.profile-photo__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.profile-photo__choose {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.profile-photo__choose:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.profile-photo__choose[data-disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.profile-photo__hint {
+  color: var(--faint);
+  font-size: 0.8125rem;
+}
+
+.avatar--huge {
+  width: 6rem;
+  height: 6rem;
+  border: 2px solid var(--rule-strong);
+}
+
+.avatar--huge .avatar__initials {
+  font-size: 2rem;
 }
 
 /* ---------- Business themes ---------- */

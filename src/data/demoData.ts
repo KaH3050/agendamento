@@ -43,6 +43,8 @@ export interface StoredAccount {
   businessId?: string
   /** Customers only: the details used to fill the booking form. */
   profile?: Customer
+  /** The profile photo, as the image itself (a data URL) in this mock. */
+  photoUrl?: string
 }
 
 const TIME_ZONE = 'America/Sao_Paulo'
@@ -57,6 +59,7 @@ export const DEMO_BUSINESS: Business = {
   address: 'Rua Exemplo, 120, São Paulo, SP',
   timeZone: TIME_ZONE,
   tagline: 'Corte na tesoura e na máquina, barba na toalha quente.',
+  logoUrl: '/logos/barbearia.svg',
   coverUrl: '/covers/barbearia.webp',
   theme: 'barbearia',
 }
@@ -100,6 +103,7 @@ export const DEMO_CLINIC: Business = {
   address: 'Avenida Exemplo, 455, sala 12, São Paulo, SP',
   timeZone: TIME_ZONE,
   tagline: 'Clínica geral e estética dental, com atendimento sem pressa.',
+  logoUrl: '/logos/clinica.svg',
   coverUrl: '/covers/clinica.webp',
   theme: 'clinica',
 }

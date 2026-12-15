@@ -19,6 +19,7 @@ import { getTeamSlots, type TeamBooking, type TeamSlot } from '../scheduling/tea
 import { addDays, dateIn, zonedTimeToUtc } from '../scheduling/time'
 import type { DateString } from '../scheduling/types'
 import { NotFoundPage } from '../NotFoundPage'
+import { useSiteBrand } from '../siteBrand'
 import { BusinessHeader } from './BusinessHeader'
 import { CustomerForm } from './CustomerForm'
 import { ProfessionalPicker, type NextFree } from './ProfessionalPicker'
@@ -102,6 +103,11 @@ function BookingFlow({
 }: BookingFlowProps) {
   useDocumentTitle(`Agendar em ${business.name}`)
   useBusinessTheme(business.theme)
+  useSiteBrand({
+    name: business.name,
+    logoUrl: business.logoUrl,
+    href: `/${business.slug}`,
+  })
   const api = useApi()
   const navigate = useNavigate()
   const location = useLocation()

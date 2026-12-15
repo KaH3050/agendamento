@@ -87,7 +87,7 @@ function Portrait({ professional }: { professional: PublicProfessional }) {
           />
         ) : (
           <div className="spotlight__no-photo">
-            <Avatar professional={professional} />
+            <Avatar person={professional} />
           </div>
         )}
       </div>
@@ -122,7 +122,7 @@ function TeamPortrait({ professionals }: { professionals: PublicProfessional[] }
             />
           ) : (
             <div key={professional.id} className="spotlight__no-photo">
-              <Avatar professional={professional} />
+              <Avatar person={professional} />
             </div>
           ),
         )}
@@ -172,7 +172,7 @@ export function ProfessionalPicker({
           />
           <span className="spotlight__tab-faces" aria-hidden="true">
             {professionals.slice(0, 2).map((professional) => (
-              <Avatar key={professional.id} professional={professional} size="small" />
+              <Avatar key={professional.id} person={professional} size="small" />
             ))}
           </span>
           <span id={`${id}-any`} className="spotlight__tab-name">
@@ -200,7 +200,7 @@ export function ProfessionalPicker({
                 aria-describedby={about ? `${base}-about` : undefined}
                 onChange={() => onSelect(professional.id)}
               />
-              <Avatar professional={professional} size="small" />
+              <Avatar person={professional} size="small" />
               <span id={`${base}-name`} className="spotlight__tab-name">
                 {professional.name}
               </span>

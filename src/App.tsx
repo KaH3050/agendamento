@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Route, Routes } from 'react-router'
 import { MyAccountPage } from './account/MyAccountPage'
 import { SignUpPage } from './account/SignUpPage'
@@ -13,11 +14,15 @@ import { OwnerLayout } from './owner/OwnerLayout'
 import { ServicesPage } from './owner/ServicesPage'
 import { TeamPage } from './owner/TeamPage'
 import { SiteFooter } from './SiteFooter'
+import { SiteBrandContext, type SiteBrand } from './siteBrand'
 import { SiteHeader } from './SiteHeader'
 
 function App() {
+  // The top bar shows the business whose page is open; pages set it, the bar reads it.
+  const [brand, setBrand] = useState<SiteBrand | null>(null)
+
   return (
-    <>
+    <SiteBrandContext value={{ brand, setBrand }}>
       <SiteHeader />
       <main className="app">
         <Routes>
@@ -49,7 +54,7 @@ function App() {
         </Routes>
       </main>
       <SiteFooter />
-    </>
+    </SiteBrandContext>
   )
 }
 

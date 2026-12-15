@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import { useAuth } from '../auth/authContext'
 import { useApi } from '../data/apiContext'
 import type { CustomerBooking } from '../data/types'
 import { formatLongDate, formatPhone, formatPrice } from '../lib/format'
@@ -7,11 +8,13 @@ import { useAsync } from '../lib/useAsync'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useNow } from '../lib/useNow'
 import { dateIn, formatTimeIn } from '../scheduling/time'
+import { ProfilePhotoField } from './ProfilePhotoField'
 
 /** "Minha conta": the customer's details and every booking made while signed in. */
 export function MyAccountPage() {
   useDocumentTitle('Minha conta')
   const api = useApi()
+  const auth = useAuth()
   const now = useNow()
   const profile = useAsync(() => api.getMyProfile(), [api])
   const bookings = useAsync(() => api.listMyBookings(), [api])
@@ -45,7 +48,12 @@ export function MyAccountPage() {
     <div className="account">
       <header className="account__header">
         <p className="demo-note">Demonstração com dados fictícios</p>
-        <h1>Olá, {profile.data.name.split(' ')[0]}</h1>
+        <ProfilePhotoField
+          name={profile.data.name}
+          photoUrl={auth.status === 'signedIn' ? auth.session.photoUrl : undefined}
+        >
+          <h1>Olá, {profile.data.name.split(' ')[0]}</h1>
+        </ProfilePhotoField>
         <dl className="letterhead">
           <div>
             <dt>Seus dados</dt>

@@ -100,6 +100,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     userId: account.userId,
     email: account.email,
     role: account.role,
+    ...(account.photoUrl && { photoUrl: account.photoUrl }),
   })
   const startAccount = accounts.find((a) => a.role === options.signedInAs)
   let session: Session | null = startAccount ? sessionOf(startAccount) : null
@@ -435,6 +436,21 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       return { ...requireRole('customer').profile! }
     },
 
+    async setMyPhoto(photo) {
+      await wait()
+      const account = requireRole('customer')
+      if (photo !== null) {
+        // Like a Storage bucket's rules: only small images, whatever the page sent.
+        if (!PHOTO_TYPES.includes(photo.type) || photo.size > MAX_PHOTO_BYTES) {
+          throw new ValidationError('The photo must be a JPEG, PNG or WebP of up to 1 MB')
+        }
+      }
+      account.photoUrl = photo ? await readAsDataUrl(photo) : undefined
+      // A new session object tells every listener (the top bar too) about the change.
+      setSession(sessionOf(account))
+      return account.photoUrl ?? null
+    },
+
     async listMyBookings() {
       await wait()
       const { userId } = requireRole('customer')
@@ -647,4 +663,17 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       record.blockedDates = record.blockedDates.filter((b) => b.date !== date)
     },
   }
+}
+
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+const MAX_PHOTO_BYTES = 1024 * 1024
+
+/** The mock keeps the image itself; Supabase Storage would keep a file and give a link. */
+function readAsDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(blob)
+  })
 }

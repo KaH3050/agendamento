@@ -13,6 +13,8 @@ export interface Business {
   timeZone: string
   /** One line under the name on the booking page. */
   tagline?: string
+  /** The business's logo, square, shown in the top bar of its booking page. */
+  logoUrl?: string
   /** A photo of the place, shown at the top of the booking page. */
   coverUrl?: string
   /** The booking page's look. Without one, it uses the system's own. */
@@ -134,6 +136,12 @@ export interface Session {
   userId: string
   email: string
   role: Role
+  /**
+   * The account's profile photo, if any. It lives on the session (as
+   * Supabase keeps avatar_url in the user's metadata) so the top bar can show
+   * it and every page hears when it changes.
+   */
+  photoUrl?: string
 }
 
 /** What a customer fills in to create an account. */
@@ -208,6 +216,11 @@ export interface OwnerApi {
  */
 export interface CustomerApi {
   getMyProfile(): Promise<Customer>
+  /**
+   * Sets the profile photo, or removes it with null. Takes an image already
+   * cropped and shrunk on the device; answers with the new photo's address.
+   */
+  setMyPhoto(photo: Blob | null): Promise<string | null>
   listMyBookings(): Promise<CustomerBooking[]>
   cancelMyBooking(id: string): Promise<void>
 }
