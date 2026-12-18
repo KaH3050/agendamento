@@ -7,8 +7,9 @@ Online booking system for small businesses (barbershops, salons, clinics, studio
 ## Stack
 
 - React + TypeScript + Vite
-- Supabase (Auth, PostgreSQL, Row Level Security), coming soon
+- Supabase (Auth, PostgreSQL, Row Level Security, Storage)
 - Vitest + Testing Library (unit and component tests)
+- PGlite (permission tests against a real Postgres, in process)
 - Playwright (end-to-end tests), coming soon
 - oxlint + Prettier
 
@@ -21,6 +22,22 @@ npm install
 npm run dev
 ```
 
+Without a `.env` file the app runs on in-memory demo data. To use Supabase, copy
+`.env.example` to `.env` and fill in the project's address and publishable key.
+
+The "forgot my password" link comes back to `/nova-senha`, so the app's address
+must be listed under **Authentication → URL Configuration → Redirect URLs** in
+the Supabase dashboard (for example `http://localhost:5173/**`).
+
+## Permission tests
+
+`supabase/tests` applies every migration to a Postgres that runs inside the test
+process (no Docker, no network) and then acts as a visitor, two owners and two
+customers. The tests check what each one can reach and, above all, what they
+cannot: another business's bookings, someone else's notes, the owner role.
+`supabase-stub.sql` stands in for the parts of Supabase the migrations use,
+including its open default privileges, so a forgotten `revoke` fails a test.
+
 ## Scripts
 
 | Script                 | What it does                         |
@@ -28,6 +45,7 @@ npm run dev
 | `npm run dev`          | Start the dev server                 |
 | `npm run build`        | Type-check and build for production  |
 | `npm test`             | Run the tests once                   |
+| `npm run test:db`      | Run only the permission tests        |
 | `npm run test:watch`   | Run the tests in watch mode          |
 | `npm run lint`         | Lint the code with oxlint            |
 | `npm run typecheck`    | Type-check without building          |
