@@ -7,13 +7,21 @@ import { Component, type ReactNode } from 'react'
  * React has no hook for it.
  */
 export class LoadErrorBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
+  { children: ReactNode; page: string },
+  { failed: boolean; page: string }
 > {
-  state = { failed: false }
+  state = { failed: false, page: this.props.page }
 
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+
+  /** Going to another page is another chance: do not stay stuck on the error. */
+  static getDerivedStateFromProps(
+    props: { page: string },
+    state: { failed: boolean; page: string },
+  ) {
+    return props.page === state.page ? null : { failed: false, page: props.page }
   }
 
   render() {

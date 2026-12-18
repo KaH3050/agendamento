@@ -39,6 +39,9 @@ describe('home page', () => {
       within(customers).getByRole('link', { name: 'Criar conta' }),
     ).toBeInTheDocument()
 
+    // Each door says, live, when its next free time is.
+    expect(await within(customers).findAllByText(/Próximo horário:/)).toHaveLength(2)
+
     const owners = screen.getByRole('region', { name: 'Para donos' })
     expect(
       within(owners).getByRole('link', { name: 'Entrar no painel' }),

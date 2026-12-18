@@ -9,8 +9,8 @@ describe('LoadErrorBoundary', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const Broken = lazy(() => Promise.reject(new Error('Failed to fetch module')))
 
-    render(
-      <LoadErrorBoundary>
+    const { rerender } = render(
+      <LoadErrorBoundary page="/a">
         <Suspense fallback="Carregando…">
           <Broken />
         </Suspense>
@@ -21,6 +21,10 @@ describe('LoadErrorBoundary', () => {
       'Não foi possível abrir esta página',
     )
     expect(screen.getByRole('button', { name: 'Recarregar' })).toBeInTheDocument()
+
+    // Another page gets its own chance.
+    rerender(<LoadErrorBoundary page="/b">Outra página</LoadErrorBoundary>)
+    expect(screen.getByText('Outra página')).toBeInTheDocument()
     log.mockRestore()
   })
 })

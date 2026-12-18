@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../auth/authContext'
 import { useApi } from '../data/apiContext'
@@ -15,16 +15,17 @@ import { formatDuration, formatLongDate, formatPhone, formatPrice } from '../lib
 import { useAsync } from '../lib/useAsync'
 import { useNow } from '../lib/useNow'
 import { describeNotice } from '../scheduling/bookingRules'
+import { findNextFree, type NextFree } from '../scheduling/nextFree'
 import { getTeamSlots, type TeamBooking, type TeamSlot } from '../scheduling/team'
 import { addDays, dateIn, zonedTimeToUtc } from '../scheduling/time'
 import type { DateString } from '../scheduling/types'
 import { NotFoundPage } from '../NotFoundPage'
-import { useSiteBrand } from '../siteBrand'
-import { BusinessHeader } from './BusinessHeader'
 import { CustomerForm } from './CustomerForm'
-import { ProfessionalPicker, type NextFree } from './ProfessionalPicker'
+import { ProfessionalPicker } from './ProfessionalPicker'
 import { ServicePicker } from './ServicePicker'
 import { SlotPicker } from './SlotPicker'
+import './venue.css'
+import { VenuePage } from './VenuePage'
 import { WeekStrip } from './WeekStrip'
 
 /** How far ahead customers can book. */
@@ -35,6 +36,9 @@ const NEXT_FREE_DAYS = 21
 /** Loads the business, then hands over to the booking flow. */
 export function BookingPage() {
   const { slug = '' } = useParams()
+  // Coming from the home page, the business is already known: its photo and
+  // name show at once while the rest loads.
+  const known = (useLocation().state as { business?: Business } | null)?.business
   const api = useApi()
   const auth = useAuth()
   const isCustomer = auth.status === 'signedIn' && auth.session.role === 'customer'
@@ -55,7 +59,12 @@ export function BookingPage() {
 
   // Wait to know who is signed in, so the form does not appear empty and then fill up.
   if (page.status === 'loading' || auth.status === 'loading') {
-    return <p className="page-status">Carregando…</p>
+    if (known?.slug !== slug) return <p className="page-status">Carregando…</p>
+    return (
+      <VenuePage business={known}>
+        <p className="page-status">Carregando serviços…</p>
+      </VenuePage>
+    )
   }
   if (page.status === 'error') {
     return (
@@ -66,22 +75,11 @@ export function BookingPage() {
   }
   if (!page.data) return <NotFoundPage />
 
-  return <BookingFlow {...page.data} />
-}
-
-/**
- * Gives the whole page the business's own look while it is open. The theme
- * goes on <html> so the page background and the top bar change too.
- */
-function useBusinessTheme(theme: Business['theme']) {
-  useEffect(() => {
-    if (!theme) return
-    const root = document.documentElement
-    root.dataset.theme = theme
-    return () => {
-      delete root.dataset.theme
-    }
-  }, [theme])
+  return (
+    <VenuePage business={page.data.business} schedule={page.data.schedule}>
+      <BookingFlow {...page.data} />
+    </VenuePage>
+  )
 }
 
 interface BookingFlowProps {
@@ -102,12 +100,6 @@ function BookingFlow({
   account,
 }: BookingFlowProps) {
   useDocumentTitle(`Agendar em ${business.name}`)
-  useBusinessTheme(business.theme)
-  useSiteBrand({
-    name: business.name,
-    logoUrl: business.logoUrl,
-    href: `/${business.slug}`,
-  })
   const api = useApi()
   const navigate = useNavigate()
   const location = useLocation()
@@ -189,17 +181,15 @@ function BookingFlow({
       ...allIds.map((id): [string, string[]] => [id, [id]]),
     ]
     for (const [key, ids] of options) {
-      let found: NextFree | null = null
-      for (let ahead = 0; ahead <= NEXT_FREE_DAYS; ahead++) {
-        const day = addDays(today, ahead)
-        if (day > lastBookableDate) break
-        const slots = freeSlots(day, ids)
-        if (slots.length > 0) {
-          found = { date: day, slots: slots.slice(0, 3) }
-          break
-        }
-      }
-      result.set(key, found)
+      const until = addDays(today, NEXT_FREE_DAYS)
+      result.set(
+        key,
+        findNextFree(
+          (day) => freeSlots(day, ids),
+          today,
+          until < lastBookableDate ? until : lastBookableDate,
+        ),
+      )
     }
     return result
   }, [freeSlots, allIds, today, lastBookableDate])
@@ -301,15 +291,9 @@ function BookingFlow({
   const step = (n: number) => (hasTeamChoice ? n + 1 : n)
 
   return (
-    <div className="booking">
-      <BusinessHeader business={business} schedule={schedule} now={now} />
-
+    <>
       <div className="booking__steps">
-        <section
-          className="step step--narrow"
-          id="servico"
-          aria-labelledby="step-service"
-        >
+        <section className="step" id="servico" aria-labelledby="step-service">
           <h2 id="step-service">
             <span className="step__number">1</span> Serviço
           </h2>
@@ -371,7 +355,9 @@ function BookingFlow({
                   <p className="empty">Carregando horários…</p>
                 )}
                 {date && freeSlots && (
+                  // A new key for each day replays the times arriving.
                   <SlotPicker
+                    key={date}
                     slots={daySlots}
                     dateLabel={dateLabel}
                     selectedStart={slotStart}
@@ -470,7 +456,7 @@ function BookingFlow({
           }
         />
       )}
-    </div>
+    </>
   )
 }
 
@@ -482,8 +468,8 @@ interface BookingBarProps {
 }
 
 /**
- * Phones only: what has been chosen so far, always in sight, with a button
- * to the next step. On wide screens every step is already on screen.
+ * What has been chosen so far, always in sight, with a button to the next
+ * step. It slides in with the first choice.
  */
 function BookingBar({ service, professional, when, next }: BookingBarProps) {
   function go() {
@@ -494,15 +480,15 @@ function BookingBar({ service, professional, when, next }: BookingBarProps) {
   }
 
   return (
-    <div className="booking-bar">
+    <div className="booking-bar" data-complete={when ? '' : undefined}>
       <p className="booking-bar__summary">
         <span className="booking-bar__main">
-          {service.name} · {formatPrice(service.priceCents)}
+          {service.name}, {formatPrice(service.priceCents)}
         </span>
         <span className="booking-bar__sub">
           {[professional && `com ${professional.name}`, when]
             .filter(Boolean)
-            .join(' · ') || formatDuration(service.durationMin)}
+            .join(', ') || formatDuration(service.durationMin)}
         </span>
       </p>
       <button type="button" className="booking-bar__action" onClick={go}>

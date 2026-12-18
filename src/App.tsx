@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Route, Routes } from 'react-router'
+import { Route, Routes, useLocation } from 'react-router'
 import { SignUpPage } from './account/SignUpPage'
 import { ForgotPasswordPage } from './auth/ForgotPasswordPage'
 import { LoginPage } from './auth/LoginPage'
@@ -8,6 +8,7 @@ import { RequireRole } from './auth/RequireRole'
 import { HomePage } from './HomePage'
 import { LoadErrorBoundary } from './LoadErrorBoundary'
 import { NotFoundPage } from './NotFoundPage'
+import { ScrollToTop } from './ScrollToTop'
 import { SiteFooter } from './SiteFooter'
 import { SiteBrandContext, type SiteBrand } from './siteBrand'
 import { SiteHeader } from './SiteHeader'
@@ -27,13 +28,15 @@ const MyAccountPage = lazy(() =>
 
 function App() {
   // The top bar shows the business whose page is open; pages set it, the bar reads it.
+  const { pathname } = useLocation()
   const [brand, setBrand] = useState<SiteBrand | null>(null)
 
   return (
     <SiteBrandContext value={{ brand, setBrand }}>
+      <ScrollToTop />
       <SiteHeader />
       <main className="app">
-        <LoadErrorBoundary>
+        <LoadErrorBoundary page={pathname}>
           <Suspense fallback={<p className="page-status">Carregando…</p>}>
             <Routes>
               {/* The way in: customers on one side, the owner on the other. */}

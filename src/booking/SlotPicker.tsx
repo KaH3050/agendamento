@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import type { Slot } from '../scheduling/types'
 
 interface SlotPickerProps {
@@ -51,10 +52,15 @@ export function SlotPicker({
             {group.name}
           </p>
           <div className="times__grid">
-            {group.slots.map((slot) => {
+            {group.slots.map((slot, index) => {
               const start = slot.start.getTime()
               return (
-                <label key={start} className="times__slot">
+                <label
+                  key={start}
+                  className="times__slot"
+                  // Lets the CSS bring the times in one after the other.
+                  style={{ '--i': index } as CSSProperties}
+                >
                   <input
                     type="radio"
                     name={name}

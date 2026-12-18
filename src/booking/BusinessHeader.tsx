@@ -5,7 +5,8 @@ import type { Schedule } from '../data/types'
 
 interface BusinessHeaderProps {
   business: Business
-  schedule: Schedule
+  /** Missing for a moment when the page opens from the home page. */
+  schedule?: Schedule
   now: Date
 }
 
@@ -14,13 +15,15 @@ interface BusinessHeaderProps {
  * whether it is open, before any choice is asked of the customer.
  */
 export function BusinessHeader({ business, schedule, now }: BusinessHeaderProps) {
-  const status = describeOpenStatus(
-    schedule.workingHours,
-    schedule.blockedDates,
-    now,
-    business.timeZone,
-  )
-  const hours = summarizeHours(schedule.workingHours)
+  const status =
+    schedule &&
+    describeOpenStatus(
+      schedule.workingHours,
+      schedule.blockedDates,
+      now,
+      business.timeZone,
+    )
+  const hours = schedule ? summarizeHours(schedule.workingHours) : []
 
   return (
     <header className="venue">
@@ -38,18 +41,24 @@ export function BusinessHeader({ business, schedule, now }: BusinessHeaderProps)
         </figure>
       )}
 
-      <div className="venue__body">
+      <div className="venue__title">
         <p className="venue__category">{business.category}</p>
-        <h1 className="venue__name">{business.name}</h1>
+        {/* The inner span slides up from behind the line it sits on. */}
+        <h1 className="venue__name">
+          <span>{business.name}</span>
+        </h1>
         {business.tagline && <p className="venue__tagline">{business.tagline}</p>}
+      </div>
 
-        <ul className="venue__facts">
-          <li className={status.isOpen ? 'venue__status is-open' : 'venue__status'}>
+      <div className="venue__facts">
+        {status ? (
+          <p className={status.isOpen ? 'venue__status is-open' : 'venue__status'}>
             {status.text}
-          </li>
-          <li>{business.address}</li>
-        </ul>
-
+          </p>
+        ) : (
+          <p className="venue__status">Consultando horários…</p>
+        )}
+        <p>{business.address}</p>
         {hours.length > 0 && (
           <details className="venue__hours">
             <summary>Horário de funcionamento</summary>
@@ -62,8 +71,7 @@ export function BusinessHeader({ business, schedule, now }: BusinessHeaderProps)
             </ul>
           </details>
         )}
-
-        <p className="demo-note">
+        <p className="venue__demo">
           Demonstração com dados fictícios: a empresa, as pessoas e as fotos.
         </p>
       </div>

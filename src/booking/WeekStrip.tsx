@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { formatDateRange, formatLongDate, formatWeekday } from '../lib/format'
 import { addDays } from '../scheduling/time'
 import type { DateString } from '../scheduling/types'
@@ -30,6 +31,8 @@ export function WeekStrip({
 }: WeekStripProps) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i))
   const end = days[6]
+  // The fullest bar is the day with the most free times this week.
+  const mostFree = Math.max(1, ...days.map((day) => freeCount(day) ?? 0))
   const canGoBack = start > today
   const canGoForward = end < lastDate
 
@@ -61,7 +64,8 @@ export function WeekStrip({
         </button>
       </div>
 
-      <ol className="day-strip__days">
+      {/* A new key for each week replays the days arriving. */}
+      <ol className="day-strip__days" key={start}>
         {days.map((day) => {
           const count = day > lastDate ? 0 : freeCount(day)
           const isFull = count === 0
@@ -100,6 +104,12 @@ export function WeekStrip({
                     </>
                   )}
                 </span>
+                {/* How free the day is, at a glance; the number says it in words. */}
+                <span
+                  className="day-strip__meter"
+                  aria-hidden="true"
+                  style={{ '--free': (count ?? 0) / mostFree } as CSSProperties}
+                />
               </button>
             </li>
           )

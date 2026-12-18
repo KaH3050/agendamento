@@ -6,3 +6,6 @@ import { afterEach } from 'vitest'
 afterEach(() => {
   cleanup()
 })
+
+// jsdom has no layout, so it only prints an error for this one.
+if (typeof window !== 'undefined') window.scrollTo = () => {}

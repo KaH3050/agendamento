@@ -1,8 +1,10 @@
 import { Link } from 'react-router'
 import { useAuth } from './auth/authContext'
 import { useApi } from './data/apiContext'
+import './home.css'
 import { useAsync } from './lib/useAsync'
 import { useDocumentTitle } from './lib/useDocumentTitle'
+import { VenueDoor } from './VenueDoor'
 
 /**
  * The way in. Customers pick a business (or open their account); owners go
@@ -18,110 +20,76 @@ export function HomePage() {
   return (
     <div className="home">
       <header className="home__header">
-        <p className="demo-note">Demonstração com dados fictícios</p>
-        <h1>Agendamento online</h1>
+        <h1>Onde você quer marcar?</h1>
         <p className="home__lead">
-          Escolha onde quer marcar: os horários livres aparecem na hora, sem ligar nem
-          esperar resposta.
+          Os horários livres aparecem na hora, sem ligar nem esperar resposta.
+        </p>
+        <p className="home__demo">
+          Demonstração: empresas, pessoas e fotos são fictícias.
         </p>
       </header>
 
-      <div className="home__sides">
-        <section className="home__side" aria-labelledby="home-customers">
-          <h2 id="home-customers" className="home__side-title">
-            Para clientes
-          </h2>
+      <section aria-labelledby="home-customers">
+        <h2 id="home-customers" className="visually-hidden">
+          Para clientes
+        </h2>
 
-          {businesses.status === 'loading' && <p className="empty">Carregando…</p>}
-          {businesses.status === 'error' && (
-            <p className="notice" role="alert">
-              Não foi possível carregar as empresas. Tente de novo.
-            </p>
-          )}
-          {businesses.status === 'success' && (
-            <ul className="venue-cards" aria-label="Empresas">
-              {businesses.data.map((business) => (
-                <li key={business.id} className="venue-card">
-                  <div className="venue-card__media">
-                    {business.coverUrl && (
-                      <img
-                        className="venue-card__cover"
-                        src={business.coverUrl}
-                        alt=""
-                        width={1280}
-                        height={720}
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    )}
-                    {business.logoUrl && (
-                      <img
-                        className="venue-card__logo"
-                        src={business.logoUrl}
-                        alt=""
-                        width={56}
-                        height={56}
-                      />
-                    )}
-                  </div>
-                  <div className="venue-card__body">
-                    <p className="venue-card__category">{business.category}</p>
-                    <h3 className="venue-card__name">{business.name}</h3>
-                    {business.tagline && (
-                      <p className="venue-card__tagline">{business.tagline}</p>
-                    )}
-                    <p className="venue-card__address">{business.address}</p>
-                    {/* Its ::after covers the whole card, so a tap anywhere opens the page. */}
-                    <Link
-                      className="primary-button venue-card__link"
-                      to={`/${business.slug}`}
-                      aria-label={`Marcar horário em ${business.name}`}
-                    >
-                      Marcar horário
-                    </Link>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+        {businesses.status === 'loading' && (
+          <p className="doors doors--waiting">Carregando…</p>
+        )}
+        {businesses.status === 'error' && (
+          <p className="notice" role="alert">
+            Não foi possível carregar as empresas. Tente de novo.
+          </p>
+        )}
+        {businesses.status === 'success' && (
+          <ul className="doors" aria-label="Empresas">
+            {businesses.data.map((business) => (
+              <VenueDoor key={business.id} business={business} />
+            ))}
+          </ul>
+        )}
 
-          <div className="home__door">
-            <h3>Minha conta</h3>
-            <p>
-              Uma conta para todas as empresas: veja seus horários, cancele quando
-              precisar e agende sem redigitar seus dados.
-            </p>
+        <div className="home__row">
+          <h3>Minha conta</h3>
+          <p>
+            Uma conta para todas as empresas: veja seus horários, cancele quando precisar
+            e agende sem redigitar seus dados.
+          </p>
+          <div className="home__row-actions">
             {role === 'customer' ? (
               <Link className="secondary-button" to="/conta">
                 Abrir minha conta
               </Link>
             ) : (
-              <div className="home__door-actions">
+              <>
                 <Link className="secondary-button" to="/conta/entrar">
                   Entrar
                 </Link>
                 <Link to="/conta/criar">Criar conta</Link>
-              </div>
+              </>
             )}
           </div>
-        </section>
+        </div>
+      </section>
 
-        <section className="home__side home__side--owner" aria-labelledby="home-owner">
-          <h2 id="home-owner" className="home__side-title">
-            Para donos
-          </h2>
-          <div className="home__door">
-            <h3>Painel</h3>
-            <p>
-              Cada empresa tem o seu painel: agenda do dia e da semana, serviços e preços,
-              expediente e folgas.
-            </p>
+      <section aria-labelledby="home-owner">
+        <h2 id="home-owner" className="visually-hidden">
+          Para donos
+        </h2>
+        <div className="home__row">
+          <h3>Painel do dono</h3>
+          <p>
+            Cada empresa tem o seu: agenda do dia e da semana, serviços e preços, equipe,
+            expediente e folgas.
+          </p>
+          <div className="home__row-actions">
             <Link className="secondary-button" to="/painel">
               {role === 'owner' ? 'Abrir o painel' : 'Entrar no painel'}
             </Link>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
   )
 }

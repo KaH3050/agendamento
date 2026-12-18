@@ -1,16 +1,9 @@
 import { useId } from 'react'
 import type { PublicProfessional } from '../data/types'
-import { formatLongDate } from '../lib/format'
-import type { TeamSlot } from '../scheduling/team'
-import { addDays } from '../scheduling/time'
+import { formatDayWord } from '../lib/format'
+import type { NextFree } from '../scheduling/nextFree'
 import type { DateString } from '../scheduling/types'
 import { Avatar } from './Avatar'
-
-/** The first day with free times for someone, and the first few of them. */
-export interface NextFree {
-  date: DateString
-  slots: TeamSlot[]
-}
 
 interface ProfessionalPickerProps {
   professionals: PublicProfessional[]
@@ -25,12 +18,6 @@ interface ProfessionalPickerProps {
   today: DateString
   /** Books straight from a time in the spotlight. */
   onPickSlot: (professionalId: string | null, date: DateString, start: number) => void
-}
-
-function dayWord(date: DateString, today: DateString): string {
-  if (date === today) return 'hoje'
-  if (date === addDays(today, 1)) return 'amanhã'
-  return formatLongDate(date)
 }
 
 interface NextTimesProps {
@@ -49,7 +36,7 @@ function NextTimes({ next, today, who, onPick }: NextTimesProps) {
       <p className="spotlight__next-label">Sem horários livres nas próximas semanas</p>
     )
   }
-  const day = dayWord(next.date, today)
+  const day = formatDayWord(next.date, today)
   return (
     <div className="spotlight__next">
       <p className="spotlight__next-label">

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { ProfessionalPicker, type NextFree } from './ProfessionalPicker'
+import type { NextFree } from '../scheduling/nextFree'
+import { ProfessionalPicker } from './ProfessionalPicker'
 
 const ana = {
   id: 'pro-ana',

@@ -7,6 +7,7 @@ import { useAsync } from '../lib/useAsync'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useNow } from '../lib/useNow'
 import { dateIn, formatTimeIn } from '../scheduling/time'
+import './ticket.css'
 
 /**
  * The page behind the cancel link. Right after booking it doubles as the
@@ -96,8 +97,17 @@ export function BookingDetailsPage() {
       : 'Seu agendamento'
 
   return (
-    <div className="details" data-status={status}>
-      <p className="demo-note">Demonstração com dados fictícios</p>
+    <div
+      className="details"
+      data-status={status}
+      data-fresh={justBooked && !isCancelled ? '' : undefined}
+    >
+      {justBooked && !isCancelled && (
+        <svg className="details__check" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" pathLength="1" />
+          <path d="M14.5 24.5l6.5 6.5 12.5-13.5" pathLength="1" />
+        </svg>
+      )}
       <h1>{title}</h1>
 
       <dl className="summary summary--ticket">
@@ -129,6 +139,8 @@ export function BookingDetailsPage() {
           <dd>{formatPrice(service.priceCents)}, pago no local</dd>
         </div>
       </dl>
+
+      <p className="details__demo">Demonstração com dados fictícios.</p>
 
       {isCancelled && <p>O horário ficou livre para outra pessoa.</p>}
 

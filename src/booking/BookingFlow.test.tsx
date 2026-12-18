@@ -134,11 +134,15 @@ describe('public booking page', () => {
     await user.type(screen.getByLabelText('E-mail'), 'ana@exemplo.com')
     await user.click(screen.getByRole('button', { name: 'Confirmar agendamento' }))
 
+    // Wait for the new page first: the old one also has a "Pedro Santos", among
+    // the professionals. Give it room on a busy machine.
+    await screen.findByRole(
+      'heading',
+      { name: 'Agendamento confirmado' },
+      { timeout: 3000 },
+    )
     // The confirmation says who will attend.
-    // Booking runs the whole form; give it room on a busy machine.
-    expect(
-      await screen.findByText('Pedro Santos', {}, { timeout: 3000 }),
-    ).toBeInTheDocument()
+    expect(screen.getByText('Pedro Santos')).toBeInTheDocument()
   })
 
   it('takes an optional note that only the business owner sees', async () => {

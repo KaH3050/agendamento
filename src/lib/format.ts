@@ -1,3 +1,4 @@
+import { addDays } from '../scheduling/time'
 import type { DateString } from '../scheduling/types'
 
 const LOCALE = 'pt-BR'
@@ -73,4 +74,11 @@ export function formatWeekday(date: DateString): string {
     .format(dateAtNoonUtc(date))
     .replace('.', '')
   return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+/** "hoje", "amanhã" or the full date, for a day near `today`. */
+export function formatDayWord(date: DateString, today: DateString): string {
+  if (date === today) return 'hoje'
+  if (date === addDays(today, 1)) return 'amanhã'
+  return formatLongDate(date)
 }
