@@ -10,7 +10,7 @@ import {
 } from '../data/types'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useAuth } from './authContext'
-import { safeRedirect } from './redirect'
+import { FORGOT_PATH_OF, safeRedirect } from './redirect'
 
 /** What changes between the owner's login and the customer's. */
 const AREAS = {
@@ -131,6 +131,13 @@ export function LoginPage({ role }: { role: Role }) {
           {isSubmitting ? 'Entrando…' : 'Entrar'}
         </button>
       </form>
+
+      <p className="login__switch">
+        {/* Takes the typed e-mail along, so nobody has to type it twice. */}
+        <Link to={FORGOT_PATH_OF[role]} state={{ email }}>
+          Esqueci minha senha
+        </Link>
+      </p>
 
       {role === 'customer' && (
         <p className="login__switch">

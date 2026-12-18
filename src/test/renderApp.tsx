@@ -5,7 +5,7 @@ import { afterEach, beforeEach, vi } from 'vitest'
 import App from '../App'
 import { ApiProvider } from '../data/ApiProvider'
 import { createMockApi, DEMO_BUSINESS, type StoredBooking } from '../data/mockApi'
-import type { Role } from '../data/types'
+import type { Role, Session } from '../data/types'
 import { AuthProvider } from '../auth/AuthProvider'
 
 /**
@@ -45,8 +45,11 @@ export function renderApp({
   path = '/barbearia-exemplo',
   bookings = [] as StoredBooking[],
   signedInAs = undefined as Role | undefined,
+  /** A session for someone other than the demo accounts. */
+  session = undefined as Session | undefined,
 } = {}) {
   const api = createMockApi({ bookings, signedInAs })
+  if (session) api.getSession = async () => session
   const { unmount } = render(
     <MemoryRouter initialEntries={[path]}>
       <ApiProvider api={api}>

@@ -12,6 +12,14 @@ export function phoneDigits(phone: string): string {
   return hasCountryCode ? digits.slice(2) : digits
 }
 
+/** Returns what is wrong with the address, or undefined when it looks right. */
+export function validateEmail(value: string): string | undefined {
+  const email = value.trim()
+  if (email.length === 0) return 'Informe seu e-mail.'
+  if (!EMAIL_PATTERN.test(email)) return 'Confira o e-mail, por exemplo nome@exemplo.com.'
+  return undefined
+}
+
 /** Returns a message for each invalid field. An empty object means the form is valid. */
 export function validateCustomer(values: Customer): CustomerErrors {
   const errors: CustomerErrors = {}
@@ -27,12 +35,8 @@ export function validateCustomer(values: Customer): CustomerErrors {
     errors.phone = 'Informe o telefone com DDD, por exemplo (11) 91234-5678.'
   }
 
-  const email = values.email.trim()
-  if (email.length === 0) {
-    errors.email = 'Informe seu e-mail.'
-  } else if (!EMAIL_PATTERN.test(email)) {
-    errors.email = 'Confira o e-mail, por exemplo nome@exemplo.com.'
-  }
+  const emailError = validateEmail(values.email)
+  if (emailError) errors.email = emailError
 
   return errors
 }

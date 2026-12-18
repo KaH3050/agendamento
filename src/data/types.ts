@@ -187,6 +187,13 @@ export interface AuthApi {
    */
   signUp(input: SignUpInput): Promise<Session | null>
   signOut(): Promise<void>
+  /**
+   * Sends a link to choose a new password. Answers the same way whether or not
+   * the e-mail has an account, so it cannot be used to find out who does.
+   */
+  requestPasswordReset(email: string): Promise<void>
+  /** Changes the password of whoever is signed in. The link in the e-mail signs them in. */
+  updatePassword(password: string): Promise<void>
   /** Calls the listener whenever the user signs in or out. Returns an unsubscribe function. */
   onAuthChange(listener: (session: Session | null) => void): () => void
 }
@@ -276,6 +283,14 @@ export class TooManyAttemptsError extends Error {
   constructor() {
     super('Too many attempts, try again in a minute')
     this.name = 'TooManyAttemptsError'
+  }
+}
+
+/** The new password is the one the account already has. */
+export class SamePasswordError extends Error {
+  constructor() {
+    super('The new password must be different from the current one')
+    this.name = 'SamePasswordError'
   }
 }
 

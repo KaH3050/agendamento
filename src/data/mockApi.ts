@@ -24,6 +24,7 @@ import {
   NotFoundError,
   NotSignedInError,
   ProfessionalHasBookingsError,
+  SamePasswordError,
   SlotUnavailableError,
   ValidationError,
   WrongCredentialsError,
@@ -420,6 +421,22 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     async signOut() {
       await wait()
       setSession(null)
+    },
+
+    async requestPasswordReset() {
+      // There is no e-mail to send here; like the real one, it never says
+      // whether the address has an account.
+      await wait()
+    },
+
+    async updatePassword(password) {
+      await wait()
+      if (!session) throw new NotSignedInError()
+      if (password.length < 8) throw new ValidationError('Password too short')
+      const { userId } = session
+      const account = accounts.find((a) => a.userId === userId)!
+      if (account.password === password) throw new SamePasswordError()
+      account.password = password
     },
 
     onAuthChange(listener) {

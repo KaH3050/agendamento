@@ -17,6 +17,7 @@ import {
   NotFoundError,
   NotSignedInError,
   ProfessionalHasBookingsError,
+  SamePasswordError,
   SlotUnavailableError,
   TooManyAttemptsError,
   ValidationError,
@@ -436,6 +437,27 @@ export function createSupabaseApi({ url, key }: SupabaseApiOptions): Api {
     async signOut() {
       const { error } = await supabase.auth.signOut()
       if (error) throw new Error(error.message)
+    },
+
+    async requestPasswordReset(email) {
+      const { error } = await supabase.auth.resetPasswordForEmail(
+        email.trim().toLowerCase(),
+        // Must be on the project's list of allowed redirect addresses.
+        { redirectTo: `${window.location.origin}/nova-senha` },
+      )
+      if (error?.status === 429) throw new TooManyAttemptsError()
+      if (error) throw new Error(error.message)
+    },
+
+    async updatePassword(password) {
+      if (password.length < 8) throw new ValidationError('Password too short')
+      const { error } = await supabase.auth.updateUser({ password })
+      if (!error) return
+      if (error.code === 'same_password') throw new SamePasswordError()
+      if (error.code === 'weak_password') throw new ValidationError(error.message)
+      if (error.status === 429) throw new TooManyAttemptsError()
+      if (error.name === 'AuthSessionMissingError') throw new NotSignedInError()
+      throw new Error(error.message)
     },
 
     onAuthChange(listener) {

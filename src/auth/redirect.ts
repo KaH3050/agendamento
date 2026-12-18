@@ -6,6 +6,16 @@ export const HOME_OF: Record<Role, string> = {
   customer: '/conta',
 }
 
+export const LOGIN_PATH_OF: Record<Role, string> = {
+  owner: '/painel/entrar',
+  customer: '/conta/entrar',
+}
+
+export const FORGOT_PATH_OF: Record<Role, string> = {
+  owner: '/painel/esqueci-senha',
+  customer: '/conta/esqueci-senha',
+}
+
 /**
  * Where to go after signing in. Only paths on this site are accepted, so a
  * crafted link cannot send people to another site ("//evil.com" is a full

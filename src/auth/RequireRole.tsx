@@ -1,11 +1,7 @@
 import { Navigate, Outlet, useLocation } from 'react-router'
 import type { Role } from '../data/types'
 import { useAuth } from './authContext'
-
-const LOGIN_PATH: Record<Role, string> = {
-  owner: '/painel/entrar',
-  customer: '/conta/entrar',
-}
+import { LOGIN_PATH_OF } from './redirect'
 
 /**
  * Wraps the pages of one kind of account. Signed out, or signed in with the
@@ -21,7 +17,7 @@ export function RequireRole({ role }: { role: Role }) {
   if (auth.status === 'signedIn' && auth.session.role === role) return <Outlet />
   return (
     <Navigate
-      to={LOGIN_PATH[role]}
+      to={LOGIN_PATH_OF[role]}
       replace
       state={{ from: location.pathname + location.search }}
     />
