@@ -11,7 +11,8 @@ Online booking system for small businesses (barbershops, salons, clinics, studio
 - Vitest + Testing Library (unit and component tests)
 - PGlite (permission tests against a real Postgres, in process)
 - Playwright + axe (end-to-end and accessibility tests)
-- GitHub Actions (every check on each push and pull request)
+- GitHub Actions (every check on each push and pull request, then the deploy)
+- Firebase Hosting (the live site)
 - oxlint + Prettier
 
 ## Getting started
@@ -61,6 +62,25 @@ npx playwright install chromium   # only the first time
 npm run test:e2e
 npx playwright test --ui          # watch and replay each step
 ```
+
+## Deploy
+
+The site is static files on Firebase Hosting, and the browser talks to Supabase
+directly. When the checks and the browser tests pass, GitHub Actions publishes
+`main` to the live address and each pull request to a temporary one.
+
+It needs these under **Settings → Secrets and variables → Actions**, and skips
+the deploy while `FIREBASE_PROJECT_ID` is not set:
+
+| Name                            | Kind     |
+| ------------------------------- | -------- |
+| `FIREBASE_SERVICE_ACCOUNT`      | Secret   |
+| `FIREBASE_PROJECT_ID`           | Variable |
+| `VITE_SUPABASE_URL`             | Variable |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable |
+
+`firebase.json` also sets the content security policy. The browser tests run
+with the same headers.
 
 ## Scripts
 

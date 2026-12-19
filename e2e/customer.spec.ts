@@ -36,6 +36,7 @@ test('a booking goes from the home page to the owner, and can be cancelled', asy
   await page.getByRole('link', { name: 'Marcar horário em Barbearia Exemplo' }).click()
 
   const time = await chooseHaircut(page)
+  await expect(page.getByText('Isto é uma demonstração.')).toBeVisible()
   await fillDetails(page)
   await confirm(page)
   await expect(

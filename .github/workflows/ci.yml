@@ -1,4 +1,4 @@
-name: CI
+name: CI and deploy
 
 on:
   push:
@@ -14,7 +14,8 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-# The two jobs run side by side. Neither needs a key or a secret: unit tests
+# The first two jobs run side by side, and only if both pass does the third
+# publish. Neither of the two needs a key or a secret: unit tests
 # use in-memory data, permission tests an in-process Postgres, and the browser
 # tests the demo build.
 jobs:
@@ -55,3 +56,41 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  # A push to main goes live. A pull request gets a temporary address, posted
+  # as a comment; those from forks are skipped, as they cannot read the secret.
+  deploy:
+    name: Deploy to Firebase Hosting
+    needs: [checks, e2e]
+    if: >-
+      vars.FIREBASE_PROJECT_ID != '' &&
+      (github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: write
+      pull-requests: write
+    env:
+      # Public by design: both end up in the page. What they allow is up to RLS.
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      # Without them the build would quietly use the in-memory data.
+      - name: Check the Supabase settings
+        run: test -n "$VITE_SUPABASE_URL" && test -n "$VITE_SUPABASE_PUBLISHABLE_KEY"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          # Left empty, the action makes a temporary address for the pull request.
+          channelId: ${{ github.event_name == 'push' && 'live' || '' }}

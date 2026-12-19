@@ -97,6 +97,11 @@ export function CustomerForm({
 
   return (
     <form ref={formRef} className="customer-form" onSubmit={handleSubmit} noValidate>
+      <p className="demo-warning">
+        <strong>Isto é uma demonstração.</strong> Use dados inventados: o horário não vale
+        de verdade, e as marcações são apagadas toda madrugada.
+      </p>
+
       {FIELDS.map((field) => {
         const error = errors[field.name]
         const errorId = `${field.name}-error`

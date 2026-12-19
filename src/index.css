@@ -134,6 +134,19 @@ h3 {
   color: var(--orange);
 }
 
+/* Read before typing: people must not leave real details in a public demo. */
+.demo-warning {
+  padding-left: 0.875rem;
+  border-left: 3px solid var(--warn);
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.demo-warning strong {
+  color: var(--ink);
+}
+
 /* ---------- Booking ---------- */
 .details h1 {
   font-size: clamp(2.25rem, 7vw, 3.5rem);

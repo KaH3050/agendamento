@@ -30,6 +30,10 @@ dist-ssr
 !.env.example
 !.env.demo
 
+# Firebase
+.firebase
+gha-creds-*.json
+
 # Test output
 coverage
 playwright-report

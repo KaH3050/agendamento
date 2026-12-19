@@ -129,7 +129,7 @@ export function SignUpPage() {
       <p className="demo-note">Demonstração com dados fictícios</p>
       <h1>Criar conta</h1>
       <p className="login__lead">
-        Com uma conta, seus agendamentos ficam salvos e o formulário já vem preenchido.
+        Com uma conta, você vê seus agendamentos e o formulário já vem preenchido.
       </p>
 
       <form
@@ -194,7 +194,8 @@ export function SignUpPage() {
         </Link>
       </p>
       <p className="login__note">
-        É uma demonstração: as empresas e os profissionais são fictícios.
+        É uma demonstração: as empresas são fictícias e os agendamentos são apagados toda
+        madrugada. Use nome e telefone inventados.
       </p>
     </div>
   )
