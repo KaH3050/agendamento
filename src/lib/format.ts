@@ -82,3 +82,10 @@ export function formatDayWord(date: DateString, today: DateString): string {
   if (date === addDays(today, 1)) return 'amanhã'
   return formatLongDate(date)
 }
+
+/** "hoje", "amanhã" or "seg, 21/12", where there is little room. */
+export function formatShortDay(date: DateString, today: DateString): string {
+  if (date === today || date === addDays(today, 1)) return formatDayWord(date, today)
+  const [, month, day] = date.split('-')
+  return `${formatWeekday(date).toLowerCase()}, ${day}/${month}`
+}

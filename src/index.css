@@ -1325,6 +1325,12 @@ a.secondary-button {
   object-fit: cover;
 }
 
+.site-header nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .site-header nav a {
   display: inline-flex;
   align-items: center;
@@ -1339,13 +1345,53 @@ a.secondary-button {
   transition: border-color 0.2s;
 }
 
+/* The less used ways in: plain words beside the main button. */
+.site-header nav a.site-header__quiet {
+  padding: 0 0.75rem;
+  border-color: transparent;
+  color: var(--muted);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* On a phone they need the room of the system's name; its mark stays. */
+@media (max-width: 40rem) {
+  .site-header:has(.site-header__quiet) .site-header__word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .site-header:has(.site-header__quiet) {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .site-header nav:has(.site-header__quiet) {
+    gap: 0;
+  }
+
+  .site-header nav a.site-header__quiet {
+    padding: 0 0.4375rem;
+    font-size: 0.8125rem;
+  }
+}
+
 @media (hover: hover) {
+  .site-header nav a.site-header__quiet:hover {
+    border-color: transparent;
+    color: var(--text);
+  }
+
   .site-header__home:hover,
   .site-header__brand:hover {
     color: var(--ink);
   }
 
-  .site-header nav a:hover {
+  .site-header nav a:not(.site-header__quiet):hover {
     border-color: var(--ink);
   }
 }

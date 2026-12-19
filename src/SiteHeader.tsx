@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useAuth } from './auth/authContext'
 import { KynexMark } from './KynexMark'
 import { useCurrentSiteBrand } from './siteBrand'
@@ -6,13 +6,15 @@ import { useCurrentSiteBrand } from './siteBrand'
 /**
  * A thin bar on every page. On a business's booking page it carries that
  * business's logo and name; everywhere else, the system's own. On the right,
- * the way into each account.
+ * the way into each account; the home page also offers the owner's panel and
+ * signing up.
  */
 export function SiteHeader() {
   const auth = useAuth()
   const brand = useCurrentSiteBrand()
   const session = auth.status === 'signedIn' ? auth.session : null
   const role = session?.role ?? null
+  const isHome = useLocation().pathname === '/'
 
   return (
     <header className="site-header">
@@ -32,10 +34,20 @@ export function SiteHeader() {
       ) : (
         <Link to="/" className="site-header__home">
           <KynexMark className="site-header__mark" />
-          Agendamento
+          <span className="site-header__word">Agendamento</span>
         </Link>
       )}
       <nav aria-label="Conta">
+        {isHome && role !== 'owner' && (
+          <Link to="/painel" className="site-header__quiet">
+            Painel do dono
+          </Link>
+        )}
+        {isHome && role === null && auth.status !== 'loading' && (
+          <Link to="/conta/criar" className="site-header__quiet">
+            Criar conta
+          </Link>
+        )}
         {role === 'customer' && (
           <Link to="/conta" className="site-header__account">
             {session?.photoUrl && (

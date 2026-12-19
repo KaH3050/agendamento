@@ -10,7 +10,7 @@
 }
 
 .home__header h1 {
-  font-size: clamp(2.25rem, 5.2vw, 3.75rem);
+  font-size: clamp(2rem, 4.4vw, 3rem);
   font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.03em;
@@ -43,21 +43,25 @@
   }
 }
 
-/* Edge to edge, out of the page's column. */
+/*
+ * Doors in rows: three side by side, two on a tablet, one on a phone. The
+ * small base width leaves spare room in each row, which the door being
+ * reached for takes a bigger share of.
+ */
 .doors {
+  --gap: 0.75rem;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100vw;
-  margin: 0 calc(50% - 50vw);
+  flex-wrap: wrap;
+  gap: var(--gap);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .doors--waiting {
-  display: grid;
-  place-items: center;
-  height: clamp(27rem, 66vh, 42rem);
+  justify-content: center;
+  align-items: center;
+  min-height: 21rem;
   color: var(--muted);
 }
 
@@ -69,8 +73,9 @@
   position: relative;
   display: flex;
   align-items: flex-end;
-  flex: 1 1 0;
-  min-height: 27rem;
+  flex: 1 1 100%;
+  min-height: 15rem;
+  border-radius: 0.5rem;
   overflow: hidden;
   background: rgb(var(--shade));
   color: #fff;
@@ -78,8 +83,12 @@
   animation: shutter-up 0.9s var(--ease-out) backwards;
 }
 
-.door:nth-child(2) {
-  animation-delay: 0.14s;
+.door:nth-child(3n + 2) {
+  animation-delay: 0.12s;
+}
+
+.door:nth-child(3n) {
+  animation-delay: 0.24s;
 }
 
 .door[data-venue='barbearia'] {
@@ -142,7 +151,7 @@
   display: grid;
   justify-items: start;
   width: 100%;
-  padding: 2rem 1.25rem;
+  padding: 1.25rem;
 }
 
 /* A small plaque: readable whatever part of the photo is behind it. */
@@ -159,33 +168,26 @@
 .door__name {
   margin: 0.125rem 0 0.5rem;
   font-family: var(--door-font, var(--font-head));
-  font-size: clamp(2.75rem, 5vw, 4.5rem);
+  font-size: 2.125rem;
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.03em;
 }
 
 .door[data-venue='barbearia'] .door__name {
-  font-size: clamp(3.5rem, 6.6vw, 6rem);
+  font-size: 2.875rem;
   font-weight: 800;
-  margin-bottom: 1rem;
-  line-height: 0.88;
+  line-height: 0.95;
   letter-spacing: 0;
-}
-
-.door__tagline {
-  max-width: 34ch;
-  color: rgb(255 255 255 / 0.86);
 }
 
 /* The space is kept while the times load, so nothing jumps when they arrive. */
 .door__live {
   display: flex;
-  flex-wrap: wrap;
-  align-content: start;
-  gap: 0.125rem 1.25rem;
-  min-height: 3.25rem;
-  margin: 1rem 0;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-height: 2.875rem;
+  margin: 0.25rem 0 1rem;
   font-size: 0.9375rem;
   opacity: 0;
   translate: 0 0.5rem;
@@ -220,8 +222,8 @@
 .door__link {
   display: inline-flex;
   align-items: center;
-  min-height: 3.25rem;
-  padding: 0 1.75rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
   border-radius: var(--radius-control);
   background: var(--accent);
   color: var(--on-door-accent);
@@ -233,7 +235,7 @@
   content: '';
   position: absolute;
   z-index: 2;
-  inset: -100vh 0 0;
+  inset: -50rem 0 0;
 }
 
 .door:has(.door__link:focus-visible) {
@@ -241,81 +243,42 @@
   outline-offset: -6px;
 }
 
-@media (min-width: 52rem) {
-  .doors {
-    flex-direction: row;
-    height: clamp(27rem, 66vh, 42rem);
-  }
-
-  .doors--waiting {
-    display: grid;
-  }
-
+@media (min-width: 40rem) {
   .door {
-    min-height: 0;
-    transition: flex-grow 0.8s var(--ease-out);
+    flex-basis: 34%;
+    min-height: 19rem;
+    transition: flex-grow 0.7s var(--ease-out);
+  }
+}
+
+/* Alone in the last row: the size of the others, not a banner. */
+@media (min-width: 40rem) and (max-width: 59.99rem) {
+  .door:nth-child(2n + 1):last-child:not(:first-child) {
+    flex: 0 0 calc((100% - var(--gap)) / 2);
+  }
+}
+
+@media (min-width: 60rem) {
+  .door {
+    flex-basis: 26%;
+    min-height: 21rem;
   }
 
-  .door__body {
-    /* A fixed width: the words stay still while the door gets wider. */
-    width: min(38rem, 50vw);
-    padding: 2.5rem clamp(1.5rem, 4vw, 4rem);
+  /* From the second row on, a row with one or two doors keeps their size. */
+  .door:nth-child(3n + 1):nth-last-child(-n + 2):nth-child(n + 4),
+  .door:nth-child(3n + 1):nth-last-child(2):nth-child(n + 4) + .door {
+    flex: 0 0 calc((100% - 2 * var(--gap)) / 3);
   }
 }
 
 /* Reaching for a door opens it a little more. */
-@media (min-width: 52rem) and (hover: hover) {
+@media (min-width: 40rem) and (hover: hover) {
   .door:hover,
   .door:has(.door__link:focus-visible) {
-    flex-grow: 1.45;
+    flex-grow: 1.9;
   }
 
   .door:hover .door__photo {
     scale: 1.05;
-  }
-}
-
-/* ---------- The two accounts ---------- */
-.home__row {
-  display: grid;
-  gap: 0.5rem 2.5rem;
-  padding: 2rem 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.home section:last-child .home__row {
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
-.home__row h3 {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
-
-.home__row p {
-  max-width: 52ch;
-  color: var(--muted);
-}
-
-.home__row-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.25rem;
-  margin-top: 0.75rem;
-}
-
-@media (min-width: 52rem) {
-  .home__row {
-    grid-template-columns: 15rem minmax(0, 1fr) auto;
-    align-items: center;
-  }
-
-  .home__row-actions {
-    margin: 0;
   }
 }

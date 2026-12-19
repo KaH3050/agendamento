@@ -22,30 +22,41 @@ const accountBookings = [
 ]
 
 describe('home page', () => {
-  it('lists every business and splits the way in for customers and owners', async () => {
+  it('lists every business, with its next free time', async () => {
     renderApp({ path: '/' })
 
-    const customers = screen.getByRole('region', { name: 'Para clientes' })
+    const list = await screen.findByRole('list', { name: 'Empresas' })
     expect(
-      await within(customers).findByRole('link', {
-        name: 'Marcar horário em Barbearia Exemplo',
-      }),
+      within(list).getByRole('link', { name: 'Marcar horário em Barbearia Exemplo' }),
     ).toHaveAttribute('href', '/barbearia-exemplo')
     expect(
-      within(customers).getByRole('link', { name: 'Marcar horário em Clínica Sorriso' }),
+      within(list).getByRole('link', { name: 'Marcar horário em Clínica Sorriso' }),
     ).toHaveAttribute('href', '/clinica-sorriso')
-    expect(within(customers).getByText('Odontologia')).toBeInTheDocument()
-    expect(
-      within(customers).getByRole('link', { name: 'Criar conta' }),
-    ).toBeInTheDocument()
+    expect(within(list).getByText('Odontologia')).toBeInTheDocument()
+    expect(await within(list).findAllByText(/Próximo horário:/)).toHaveLength(2)
+  })
 
-    // Each door says, live, when its next free time is.
-    expect(await within(customers).findAllByText(/Próximo horário:/)).toHaveLength(2)
+  it('offers each account and the panel in the top bar', async () => {
+    renderApp({ path: '/' })
+    const bar = screen.getByRole('navigation', { name: 'Conta' })
+    expect(await within(bar).findByRole('link', { name: 'Entrar' })).toHaveAttribute(
+      'href',
+      '/conta/entrar',
+    )
+    expect(within(bar).getByRole('link', { name: 'Criar conta' })).toHaveAttribute(
+      'href',
+      '/conta/criar',
+    )
+    expect(within(bar).getByRole('link', { name: 'Painel do dono' })).toHaveAttribute(
+      'href',
+      '/painel',
+    )
+  })
 
-    const owners = screen.getByRole('region', { name: 'Para donos' })
-    expect(
-      within(owners).getByRole('link', { name: 'Entrar no painel' }),
-    ).toHaveAttribute('href', '/painel')
+  it('keeps the owner panel out of the bar on a business page', async () => {
+    renderApp({ path: '/barbearia-exemplo' })
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Painel do dono' })).not.toBeInTheDocument()
   })
 })
 

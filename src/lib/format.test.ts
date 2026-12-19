@@ -6,6 +6,7 @@ import {
   formatMonth,
   formatPhone,
   formatPrice,
+  formatShortDay,
   pluralize,
 } from './format'
 
@@ -14,6 +15,14 @@ describe('formatPrice', () => {
     // Intl puts a non-breaking space after "R$".
     expect(formatPrice(4000)).toBe('R$ 40,00')
     expect(formatPrice(6550)).toBe('R$ 65,50')
+  })
+})
+
+describe('formatShortDay', () => {
+  it('says near days in words and the others in a few characters', () => {
+    expect(formatShortDay('2026-12-31', '2026-12-31')).toBe('hoje')
+    expect(formatShortDay('2027-01-01', '2026-12-31')).toBe('amanhã')
+    expect(formatShortDay('2026-12-21', '2026-12-19')).toBe('seg, 21/12')
   })
 })
 

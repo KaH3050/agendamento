@@ -2,7 +2,7 @@ import { useRef, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useApi } from './data/apiContext'
 import type { Business } from './data/types'
-import { formatDayWord } from './lib/format'
+import { formatShortDay } from './lib/format'
 import { useAsync } from './lib/useAsync'
 import { useNow } from './lib/useNow'
 import { morphTo } from './lib/viewTransition'
@@ -22,8 +22,8 @@ const preloadBookingPage = () => {
 }
 
 /**
- * One business on the home page, shown as its front door: the photo of the
- * place, its name in its own lettering and, live, whether it is open and when
+ * One business on the home page, shown as its front door. Doors line up in
+ * rows, so the list can grow. Each has the photo of the place, its name in its own lettering and, live, whether it is open and when
  * the next free time is.
  */
 export function VenueDoor({ business }: { business: Business }) {
@@ -107,13 +107,13 @@ export function VenueDoor({ business }: { business: Business }) {
           alt=""
           width={1280}
           height={720}
+          loading="lazy"
           decoding="async"
         />
       )}
       <div className="door__body">
         <p className="door__category">{business.category}</p>
-        <h3 className="door__name">{business.name}</h3>
-        {business.tagline && <p className="door__tagline">{business.tagline}</p>}
+        <h2 className="door__name">{business.name}</h2>
         <p className="door__live" data-ready={live ? '' : undefined}>
           {status && (
             <span className={status.isOpen ? 'door__status is-open' : 'door__status'}>
@@ -124,7 +124,7 @@ export function VenueDoor({ business }: { business: Business }) {
             <span>
               Próximo horário:{' '}
               <strong>
-                {formatDayWord(next.date, today)}, {next.slots[0].label}
+                {formatShortDay(next.date, today)}, {next.slots[0].label}
               </strong>
             </span>
           )}
