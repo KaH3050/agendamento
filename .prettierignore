@@ -1,4 +1,7 @@
 dist
+dist-demo
+playwright-report
+test-results
 coverage
 node_modules
 package-lock.json

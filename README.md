@@ -10,7 +10,8 @@ Online booking system for small businesses (barbershops, salons, clinics, studio
 - Supabase (Auth, PostgreSQL, Row Level Security, Storage)
 - Vitest + Testing Library (unit and component tests)
 - PGlite (permission tests against a real Postgres, in process)
-- Playwright (end-to-end tests), coming soon
+- Playwright + axe (end-to-end and accessibility tests)
+- GitHub Actions (every check on each push and pull request)
 - oxlint + Prettier
 
 ## Getting started
@@ -45,6 +46,20 @@ cannot: another business's bookings, someone else's notes, the owner role.
 `supabase-stub.sql` stands in for the parts of Supabase the migrations use,
 including its open default privileges, so a forgotten `revoke` fails a test.
 
+## End-to-end tests
+
+`e2e` drives a real browser, at desktop and phone size, through the production
+build: a customer books, the owner sees it, marks who came, cancels. It also
+checks every page with axe and that none scrolls sideways. The build runs in
+demo mode, with data in memory and a fixed clock, so the tests are repeatable
+and a test fails if the page contacts any other server.
+
+```bash
+npx playwright install chromium   # only the first time
+npm run test:e2e
+npx playwright test --ui          # watch and replay each step
+```
+
 ## Scripts
 
 | Script                 | What it does                         |
@@ -54,6 +69,7 @@ including its open default privileges, so a forgotten `revoke` fails a test.
 | `npm run build`        | Type-check and build for production  |
 | `npm test`             | Run the tests once                   |
 | `npm run test:db`      | Run only the permission tests        |
+| `npm run test:e2e`     | Run the browser tests                |
 | `npm run test:watch`   | Run the tests in watch mode          |
 | `npm run lint`         | Lint the code with oxlint            |
 | `npm run typecheck`    | Type-check without building          |

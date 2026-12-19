@@ -370,7 +370,6 @@
   align-content: center;
   gap: 0.125rem;
   overflow: hidden;
-  container-type: inline-size;
   padding: 0 0.375rem;
   border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
   border-radius: 0.375rem;
@@ -396,10 +395,12 @@
   }
 }
 
+/* One line high: in a short block the last name wraps out of sight, whole. */
 .day-line__name {
+  height: 1lh;
   overflow: hidden;
+  font-weight: 700;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .day-line__service {
@@ -415,16 +416,6 @@
 .state-mark ~ .day-line__service {
   padding-right: 0.875rem;
   -webkit-line-clamp: 1;
-}
-
-@container (max-width: 6.5rem) {
-  .day-line__name span {
-    display: none;
-  }
-}
-
-.day-line__name {
-  font-weight: 700;
 }
 
 .day-line__booking .state-mark {

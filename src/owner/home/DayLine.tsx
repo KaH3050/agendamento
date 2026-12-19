@@ -145,14 +145,7 @@ export function DayLine({ line, timeZone, now, selection, onSelect }: DayLinePro
                       onClick={() => onSelect({ kind: 'booking', id: booking.id })}
                     >
                       <StateMark state={state} />
-                      <span className="day-line__name">
-                        {/* A short block only has room for the first name. */}
-                        {booking.customer.name.split(' ')[0]}
-                        <span>
-                          {' '}
-                          {booking.customer.name.split(' ').slice(1).join(' ')}
-                        </span>
-                      </span>
+                      <span className="day-line__name">{booking.customer.name}</span>{' '}
                       <span className="day-line__service">{booking.service.name}</span>
                     </button>
                   )

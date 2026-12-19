@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-demo
 dist-ssr
 *.local
 
@@ -31,3 +32,5 @@ dist-ssr
 
 # Test output
 coverage
+playwright-report
+test-results
