@@ -69,15 +69,14 @@ The site is static files on Firebase Hosting, and the browser talks to Supabase
 directly. When the checks and the browser tests pass, GitHub Actions publishes
 `main` to the live address and each pull request to a temporary one.
 
-It needs these under **Settings → Secrets and variables → Actions**, and skips
-the deploy while `FIREBASE_PROJECT_ID` is not set:
+No key is stored: GitHub identifies itself to Google with a short-lived token
+(OpenID Connect), accepted only from this repository.
+`scripts/setup-firebase-deploy.sh` sets that up, once.
 
-| Name                            | Kind     |
-| ------------------------------- | -------- |
-| `FIREBASE_SERVICE_ACCOUNT`      | Secret   |
-| `FIREBASE_PROJECT_ID`           | Variable |
-| `VITE_SUPABASE_URL`             | Variable |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Variable |
+The deploy reads these variables, under **Settings → Secrets and variables →
+Actions**, and is skipped while `FIREBASE_PROJECT_ID` is not set. None is secret:
+`FIREBASE_PROJECT_ID`, `FIREBASE_WORKLOAD_PROVIDER`, `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 `firebase.json` also sets the content security policy. The browser tests run
 with the same headers.

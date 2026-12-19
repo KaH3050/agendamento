@@ -58,7 +58,7 @@ jobs:
           retention-days: 7
 
   # A push to main goes live. A pull request gets a temporary address, posted
-  # as a comment; those from forks are skipped, as they cannot read the secret.
+  # as a comment; those from forks are skipped, as they get no token.
   deploy:
     name: Deploy to Firebase Hosting
     needs: [checks, e2e]
@@ -72,6 +72,8 @@ jobs:
       contents: read
       checks: write
       pull-requests: write
+      # Lets the job ask GitHub for the token that identifies it to Google.
+      id-token: write
     env:
       # Public by design: both end up in the page. What they allow is up to RLS.
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -87,10 +89,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      # No key is stored anywhere: see scripts/setup-firebase-deploy.sh.
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.FIREBASE_WORKLOAD_PROVIDER }}
+          service_account: github-deploy@${{ vars.FIREBASE_PROJECT_ID }}.iam.gserviceaccount.com
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: ${{ vars.FIREBASE_PROJECT_ID }}
           # Left empty, the action makes a temporary address for the pull request.
           channelId: ${{ github.event_name == 'push' && 'live' || '' }}
