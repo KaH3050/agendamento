@@ -44,6 +44,14 @@ for (const business of ['Barbearia Exemplo', 'Clínica Sorriso']) {
   test(`${business} panel: accessible and fits the screen`, async ({ page }) => {
     await openOwnerPanel(page, business)
     await checkPage(page)
+    // The week before has every state a booking can be in, each with its colour.
+    await test.step('Semana', async () => {
+      await page.getByRole('link', { name: 'Agenda', exact: true }).click()
+      await page.getByRole('button', { name: 'Semana', exact: true }).click()
+      await page.getByRole('button', { name: 'Semana anterior' }).click()
+      await expect(page.getByText('Atendido').first()).toBeVisible()
+      await checkPage(page)
+    })
     for (const tab of ['Agenda', 'Clientes', 'Serviços', 'Equipe', 'Horários']) {
       await test.step(tab, async () => {
         await page.getByRole('link', { name: tab, exact: true }).click()
