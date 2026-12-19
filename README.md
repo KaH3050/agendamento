@@ -33,9 +33,11 @@ the Supabase dashboard (for example `http://localhost:5173/**`).
 
 ### Demo data
 
-`supabase/seed.sql` creates two fictional businesses. `supabase/demo-history.sql`
-then adds about three months of fictional bookings, so the owner's dashboard has
-something to show. It only adds, and can run again later to fill new days.
+`supabase/seed.sql` creates two fictional businesses, and `private.reset_demo()`
+(a migration) fills them: services, team, hours and about four months of
+bookings. The demo accounts are public, so on the live demo the same function
+runs every night and undoes whatever visitors changed. That schedule is turned
+on by hand with `supabase/schedule-demo-reset.sql`, because it deletes bookings.
 
 ## Permission tests
 

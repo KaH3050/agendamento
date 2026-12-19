@@ -1,5 +1,6 @@
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { btree_gist } from '@electric-sql/pglite/contrib/btree_gist'
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import { readdirSync, readFileSync } from 'node:fs'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -81,7 +82,7 @@ const FIXTURES = `
  * nothing here can touch the real project.
  */
 export async function createDatabase(data: string = FIXTURES): Promise<PGlite> {
-  const db = await PGlite.create({ extensions: { btree_gist } })
+  const db = await PGlite.create({ extensions: { btree_gist, pgcrypto } })
   await db.exec(read('./supabase-stub.sql'))
   const folder = new URL('../migrations/', import.meta.url)
   for (const file of readdirSync(folder).sort()) {
