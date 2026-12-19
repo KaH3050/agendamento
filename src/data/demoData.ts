@@ -3,9 +3,12 @@ import { addDays, dateIn, parseTime, weekdayOf, zonedTimeToUtc } from '../schedu
 import type { BookingRules } from '../scheduling/bookingRules'
 import type { BookingStatus, DateString, WorkingHours } from '../scheduling/types'
 import type {
+  Attendance,
   BlockedDate,
   Business,
+  Contact,
   Customer,
+  Goal,
   Professional,
   Role,
   Service,
@@ -25,8 +28,11 @@ export interface StoredBooking {
   professionalId: string
   start: Date
   end: Date
-  customer: Customer
+  customer: Contact
   status: BookingStatus
+  attendance?: Attendance
+  /** The price when it was booked. Left out, it is the service's own. */
+  priceCents?: number
   cancelToken: string
   /** The customer account that made it, when the customer was signed in. */
   accountId?: string
@@ -148,9 +154,15 @@ export interface DemoBusinessSeed {
   workingHours: WorkingHours[]
   blockedDates: BlockedDate[]
   rules: BookingRules
-  /** Repeated on every open day of the next two weeks, so the agenda is not empty. */
-  pattern: { time: string; serviceId: string; professionalId: string }[]
-  /** Fictional people for the pattern above. */
+  goal: Goal | null
+  /**
+   * The times of a full day, none overlapping. Each open day gets some of
+   * them: `busy` is the chance, from 0 to 1, that a time is taken.
+   */
+  pattern: { time: string; serviceId: string; professionalId: string; busy: number }[]
+  /** Weekdays (0 = Sunday) with more or fewer people than usual. */
+  rush: Partial<Record<number, number>>
+  /** Fictional people for the pattern above. Each one has one phone number. */
   people: string[]
   /** A time the pattern leaves free, used for the demo customer's bookings. */
   customerSlot: {
@@ -159,6 +171,19 @@ export interface DemoBusinessSeed {
     professionalId: string
     daysAhead: number
   }
+}
+
+const LAST_NAMES =
+  'Lima Souza Alves Martins Pereira Nunes Barros Moreira Castro Pinto Teixeira Freire Campos'
+
+/** 80 made-up names: first and last names walk at different paces, so none repeats. */
+function people(firstNames: string): string[] {
+  const first = firstNames.split(' ')
+  const last = LAST_NAMES.split(' ')
+  return Array.from(
+    { length: 80 },
+    (_, i) => `${first[i % first.length]} ${last[i % last.length]}`,
+  )
 }
 
 export const DEMO_SEEDS: DemoBusinessSeed[] = [
@@ -188,14 +213,48 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
     blockedDates: DEMO_BLOCKED_DATES,
     // Walk-in friendly: book up to an hour before, no gap between clients.
     rules: { minNoticeMin: 60, bufferMin: 0 },
+    goal: { kind: 'revenue', target: 750000 },
     pattern: [
-      { time: '10:00', serviceId: 'haircut', professionalId: 'pro-joao' },
-      { time: '14:00', serviceId: 'haircut-beard', professionalId: 'pro-joao' },
-      { time: '15:30', serviceId: 'beard', professionalId: 'pro-joao' },
-      { time: '10:00', serviceId: 'kids', professionalId: 'pro-pedro' },
-      { time: '16:00', serviceId: 'haircut', professionalId: 'pro-pedro' },
+      { time: '09:00', serviceId: 'haircut', professionalId: 'pro-joao', busy: 0.45 },
+      { time: '10:00', serviceId: 'haircut', professionalId: 'pro-joao', busy: 0.8 },
+      { time: '10:30', serviceId: 'beard', professionalId: 'pro-joao', busy: 0.7 },
+      { time: '13:30', serviceId: 'haircut', professionalId: 'pro-joao', busy: 0.35 },
+      {
+        time: '14:00',
+        serviceId: 'haircut-beard',
+        professionalId: 'pro-joao',
+        busy: 0.6,
+      },
+      { time: '15:30', serviceId: 'beard', professionalId: 'pro-joao', busy: 0.65 },
+      { time: '16:30', serviceId: 'haircut', professionalId: 'pro-joao', busy: 0.8 },
+      {
+        time: '17:00',
+        serviceId: 'haircut-beard',
+        professionalId: 'pro-joao',
+        busy: 0.9,
+      },
+      { time: '18:00', serviceId: 'haircut', professionalId: 'pro-joao', busy: 0.95 },
+      { time: '18:30', serviceId: 'beard', professionalId: 'pro-joao', busy: 0.7 },
+      { time: '09:30', serviceId: 'kids', professionalId: 'pro-pedro', busy: 0.4 },
+      { time: '10:00', serviceId: 'kids', professionalId: 'pro-pedro', busy: 0.7 },
+      { time: '11:00', serviceId: 'haircut', professionalId: 'pro-pedro', busy: 0.6 },
+      { time: '13:00', serviceId: 'haircut', professionalId: 'pro-pedro', busy: 0.3 },
+      { time: '14:30', serviceId: 'haircut', professionalId: 'pro-pedro', busy: 0.45 },
+      { time: '16:00', serviceId: 'haircut', professionalId: 'pro-pedro', busy: 0.75 },
+      { time: '16:30', serviceId: 'kids', professionalId: 'pro-pedro', busy: 0.6 },
+      { time: '17:30', serviceId: 'haircut', professionalId: 'pro-pedro', busy: 0.9 },
+      {
+        time: '18:00',
+        serviceId: 'haircut-beard',
+        professionalId: 'pro-pedro',
+        busy: 0.75,
+      },
     ],
-    people: ['Carlos Lima', 'Rafael Souza', 'Bruno Alves', 'Diego Martins'],
+    // Fridays and Saturdays fill up; Tuesdays are slow.
+    rush: { 2: 0.7, 5: 1.15, 6: 1.25 },
+    people: people(
+      'Carlos Rafael Bruno Diego Lucas Gustavo Felipe Thiago André Marcelo Vinícius Leandro Eduardo Renato Caio Igor Danilo',
+    ),
     customerSlot: {
       time: '11:00',
       serviceId: 'haircut',
@@ -229,14 +288,79 @@ export const DEMO_SEEDS: DemoBusinessSeed[] = [
     blockedDates: DEMO_BLOCKED_DATES,
     // A day ahead, and 10 minutes after each patient to get the room ready.
     rules: { minNoticeMin: 24 * 60, bufferMin: 10 },
+    goal: { kind: 'visits', target: 130 },
     pattern: [
-      { time: '09:00', serviceId: 'clinic-cleaning', professionalId: 'pro-ana' },
-      { time: '14:00', serviceId: 'clinic-checkup', professionalId: 'pro-ana' },
-      { time: '15:00', serviceId: 'clinic-filling', professionalId: 'pro-ana' },
-      { time: '10:00', serviceId: 'clinic-whitening', professionalId: 'pro-paulo' },
-      { time: '14:00', serviceId: 'clinic-cleaning', professionalId: 'pro-paulo' },
+      {
+        time: '08:00',
+        serviceId: 'clinic-checkup',
+        professionalId: 'pro-ana',
+        busy: 0.5,
+      },
+      {
+        time: '09:00',
+        serviceId: 'clinic-cleaning',
+        professionalId: 'pro-ana',
+        busy: 0.8,
+      },
+      {
+        time: '10:30',
+        serviceId: 'clinic-filling',
+        professionalId: 'pro-ana',
+        busy: 0.65,
+      },
+      {
+        time: '14:00',
+        serviceId: 'clinic-checkup',
+        professionalId: 'pro-ana',
+        busy: 0.6,
+      },
+      {
+        time: '15:00',
+        serviceId: 'clinic-filling',
+        professionalId: 'pro-ana',
+        busy: 0.55,
+      },
+      {
+        time: '17:00',
+        serviceId: 'clinic-cleaning',
+        professionalId: 'pro-ana',
+        busy: 0.8,
+      },
+      {
+        time: '08:00',
+        serviceId: 'clinic-cleaning',
+        professionalId: 'pro-paulo',
+        busy: 0.55,
+      },
+      {
+        time: '10:00',
+        serviceId: 'clinic-whitening',
+        professionalId: 'pro-paulo',
+        busy: 0.5,
+      },
+      {
+        time: '14:00',
+        serviceId: 'clinic-cleaning',
+        professionalId: 'pro-paulo',
+        busy: 0.6,
+      },
+      {
+        time: '15:30',
+        serviceId: 'clinic-checkup',
+        professionalId: 'pro-paulo',
+        busy: 0.45,
+      },
+      {
+        time: '16:30',
+        serviceId: 'clinic-whitening',
+        professionalId: 'pro-paulo',
+        busy: 0.4,
+      },
     ],
-    people: ['Mariana Costa', 'Juliana Rocha', 'Paulo Mendes', 'Fernanda Dias'],
+    rush: { 1: 1.15, 5: 0.75 },
+    people: people(
+      'Mariana Juliana Paulo Fernanda Camila Patrícia Roberto Beatriz Larissa Sônia Ricardo Aline Cláudia Marcos Débora Helena Vera',
+    ),
     customerSlot: {
       time: '16:30',
       serviceId: 'clinic-checkup',
@@ -290,7 +414,7 @@ function bookingAt(
   time: string,
   serviceId: string,
   professionalId: string,
-  customer: Customer,
+  customer: Contact,
 ): StoredBooking {
   const service = seed.services.find((s) => s.id === serviceId)!
   const start = parseTime(time)
@@ -308,38 +432,88 @@ function bookingAt(
 }
 
 /**
- * Fills the next two weeks of every business with a few bookings, and gives
- * the demo customer an upcoming booking at each business and one in the past.
+ * A number from 0 to 1 that looks random but is always the same for the same
+ * text (the FNV-1a hash), so the demo does not change on every visit.
+ */
+function chance(text: string): number {
+  let hash = 0x811c9dc5
+  for (let i = 0; i < text.length; i++) {
+    hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193)
+  }
+  // FNV changes little in its high bits for similar texts, so mix them again.
+  hash = Math.imul(hash ^ (hash >>> 15), 0x2c1b3c6d)
+  return ((hash ^ (hash >>> 13)) >>> 0) / 2 ** 32
+}
+
+/** "Sônia Pinto" → "sonia.pinto" */
+function plainName(name: string): string {
+  return name
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(' ', '.')
+}
+
+const HISTORY_DAYS = 92
+const DAYS_AHEAD = 14
+/** Yesterday was recorded as a rule; the last few are left for the owner to confirm. */
+const LEFT_TO_CONFIRM = 0.06
+
+/**
+ * Fills about three months back and two weeks ahead of every business, and
+ * gives the demo customer an upcoming booking at each and one in the past.
  */
 export function demoBookings(): StoredBooking[] {
   const bookings: StoredBooking[] = []
+  const now = new Date()
 
   DEMO_SEEDS.forEach((seed, seedIndex) => {
-    const today = dateIn(new Date(), seed.business.timeZone)
+    const { timeZone } = seed.business
+    const today = dateIn(now, timeZone)
     const { time, serviceId, professionalId, daysAhead } = seed.customerSlot
     const forCustomer = (date: DateString) => ({
       ...bookingAt(seed, date, time, serviceId, professionalId, { ...DEMO_CUSTOMER }),
       accountId: 'customer-demo',
     })
-
-    bookings.push(forCustomer(nearestOpenDay(seed, addDays(today, daysAhead), 1)))
+    const customerDays = [nearestOpenDay(seed, addDays(today, daysAhead), 1)]
     if (seedIndex === 0) {
-      bookings.push(forCustomer(nearestOpenDay(seed, addDays(today, -3), -1)))
+      customerDays.push(nearestOpenDay(seed, addDays(today, -3), -1))
     }
+    bookings.push(...customerDays.map(forCustomer))
 
-    for (let offset = 0; offset < 14; offset++) {
+    for (let offset = -HISTORY_DAYS; offset < DAYS_AHEAD; offset++) {
       const date = addDays(today, offset)
       if (!isOpenOn(seed, date)) continue
-      seed.pattern.forEach(({ time, serviceId, professionalId }, index) => {
-        const name = seed.people[(offset + index) % seed.people.length]
-        bookings.push(
-          bookingAt(seed, date, time, serviceId, professionalId, {
-            name,
-            phone: `119${seedIndex + 1}${String(offset * 10 + index).padStart(7, '0')}`,
-            email: `${name.split(' ')[0].toLowerCase()}@example.com`,
-          }),
-        )
-      })
+      const hours = seed.workingHours.find((h) => h.weekday === weekdayOf(date))!
+      // The further ahead, the fewer people have booked yet.
+      const fill = (seed.rush[weekdayOf(date)] ?? 1) * (offset > 0 ? 1 - offset / 20 : 1)
+
+      const hereToday = new Set<number>()
+      for (const { time, serviceId, professionalId, busy } of seed.pattern) {
+        const key = `${date} ${time} ${professionalId}`
+        if (chance(key) > busy * fill) continue
+        // Some come more often than others, but nobody twice on the same day.
+        let person = Math.floor(chance(`who ${key}`) ** 1.25 * seed.people.length)
+        while (hereToday.has(person)) person = (person + 1) % seed.people.length
+        hereToday.add(person)
+        const name = seed.people[person]
+        const booking = bookingAt(seed, date, time, serviceId, professionalId, {
+          name,
+          phone: `119${seedIndex + 1}${String(person + 1).padStart(7, '0')}`,
+          email: `${plainName(name)}@example.com`,
+        })
+        if (booking.end > zonedTimeToUtc(date, parseTime(hours.closes), timeZone))
+          continue
+
+        const luck = chance(`came ${key}`)
+        if (luck < 0.07) booking.status = 'cancelled'
+        else if (booking.end <= now) {
+          if (luck < 0.14) booking.attendance = 'missed'
+          else if (offset < -2 || luck < 1 - LEFT_TO_CONFIRM)
+            booking.attendance = 'attended'
+        }
+        bookings.push(booking)
+      }
     }
   })
   return bookings

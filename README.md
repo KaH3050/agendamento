@@ -22,12 +22,19 @@ npm install
 npm run dev
 ```
 
-Without a `.env` file the app runs on in-memory demo data. To use Supabase, copy
+Without a `.env` file the app runs on in-memory demo data (`npm run dev:demo`
+does so even with one). To use Supabase, copy
 `.env.example` to `.env` and fill in the project's address and publishable key.
 
 The "forgot my password" link comes back to `/nova-senha`, so the app's address
 must be listed under **Authentication → URL Configuration → Redirect URLs** in
 the Supabase dashboard (for example `http://localhost:5173/**`).
+
+### Demo data
+
+`supabase/seed.sql` creates two fictional businesses. `supabase/demo-history.sql`
+then adds about three months of fictional bookings, so the owner's dashboard has
+something to show. It only adds, and can run again later to fill new days.
 
 ## Permission tests
 
@@ -43,6 +50,7 @@ including its open default privileges, so a forgotten `revoke` fails a test.
 | Script                 | What it does                         |
 | ---------------------- | ------------------------------------ |
 | `npm run dev`          | Start the dev server                 |
+| `npm run dev:demo`     | Start it on the in-memory demo data  |
 | `npm run build`        | Type-check and build for production  |
 | `npm test`             | Run the tests once                   |
 | `npm run test:db`      | Run only the permission tests        |

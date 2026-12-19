@@ -1,4 +1,4 @@
-import type { Customer } from '../data/types'
+import type { Contact, Customer } from '../data/types'
 
 export type CustomerErrors = Partial<Record<keyof Customer, string>>
 
@@ -48,4 +48,24 @@ export function normalizeCustomer(values: Customer): Customer {
     phone: phoneDigits(values.phone),
     email: values.email.trim().toLowerCase(),
   }
+}
+
+/** The same checks when the owner types the details: the e-mail is optional. */
+export function validateContact(values: Contact): CustomerErrors {
+  const errors: CustomerErrors = {}
+  if (values.name.trim().length < 2) errors.name = 'Informe o nome do cliente.'
+
+  const digits = phoneDigits(values.phone)
+  if (digits.length !== 10 && digits.length !== 11) {
+    errors.phone = 'Informe o telefone com DDD, por exemplo (11) 91234-5678.'
+  }
+
+  const emailError = values.email?.trim() ? validateEmail(values.email) : undefined
+  if (emailError) errors.email = emailError
+  return errors
+}
+
+export function normalizeContact({ email = '', ...rest }: Contact): Contact {
+  const { email: cleanEmail, ...contact } = normalizeCustomer({ ...rest, email })
+  return cleanEmail ? { ...contact, email: cleanEmail } : contact
 }

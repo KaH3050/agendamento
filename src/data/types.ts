@@ -91,6 +91,9 @@ export interface Customer {
   email: string
 }
 
+/** A customer as the owner knows them. Who books by phone may have no e-mail. */
+export type Contact = Omit<Customer, 'email'> & { email?: string }
+
 export interface NewBooking {
   businessId: string
   serviceId: string
@@ -116,17 +119,51 @@ export interface BookingDetails {
   business: Pick<Business, 'name' | 'slug' | 'address' | 'timeZone'>
 }
 
+/** Whether the customer came. Null until the owner says. */
+export type Attendance = 'attended' | 'missed' | null
+
 /** A booking as the owner sees it in the agenda, customer details included. */
 export interface OwnerBooking {
   id: string
   status: BookingStatus
   start: Date
   end: Date
-  customer: Customer
-  service: Pick<Service, 'id' | 'name' | 'durationMin' | 'priceCents'>
+  attendance: Attendance
+  customer: Contact
+  /** The price when it was booked. The service may cost something else today. */
+  priceCents: number
+  service: Pick<Service, 'id' | 'name' | 'durationMin'>
   professional: Pick<Professional, 'id' | 'name'>
   /** The customer's note. Only the owner's own calls return it. */
   note?: string
+}
+
+/** What the owner fills in to book for someone who called or walked in. */
+export interface OwnerNewBooking {
+  serviceId: string
+  professionalId: string
+  start: Date
+  customer: Contact
+}
+
+/** What the business wants to reach each month: money, or people attended. */
+export interface Goal {
+  kind: 'revenue' | 'visits'
+  /** Cents for revenue, how many for visits. */
+  target: number
+}
+
+/** Everyone who booked with the same phone number, as one person. */
+export interface OwnerCustomer {
+  phone: string
+  name: string
+  email?: string
+  visits: number
+  missed: number
+  spentCents: number
+  lastVisit?: Date
+  nextVisit?: Date
+  favoriteService?: string
 }
 
 /** Owners run a business; customers only book. Every account has exactly one. */
@@ -209,6 +246,18 @@ export interface OwnerApi {
   listBookings(from: Date, to: Date): Promise<OwnerBooking[]>
   cancelBookingById(id: string): Promise<void>
   rescheduleBooking(id: string, start: Date): Promise<void>
+  /**
+   * Books for a customer. The minimum notice does not apply, but the time must
+   * be free like any other. Answers with the new booking's id.
+   */
+  createOwnerBooking(booking: OwnerNewBooking): Promise<string>
+  /** Only once the booking has started. Null takes the answer back. */
+  setAttendance(id: string, attendance: Attendance): Promise<void>
+  /** The latest booking first. */
+  listCustomers(): Promise<OwnerCustomer[]>
+  getGoal(): Promise<Goal | null>
+  /** Null removes the goal. */
+  saveGoal(goal: Goal | null): Promise<void>
   listAllServices(): Promise<Service[]>
   createService(input: ServiceInput): Promise<Service>
   updateService(id: string, input: ServiceInput): Promise<Service>

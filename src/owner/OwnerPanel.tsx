@@ -1,10 +1,13 @@
 import { Route, Routes } from 'react-router'
 import { NotFoundPage } from '../NotFoundPage'
 import { AgendaPage } from './AgendaPage'
+import { CustomersPage } from './CustomersPage'
+import { OwnerHomePage } from './home/OwnerHomePage'
 import { HoursPage } from './HoursPage'
 import { OwnerLayout } from './OwnerLayout'
 import { ServicesPage } from './ServicesPage'
 import { TeamPage } from './TeamPage'
+import './owner.css'
 
 /**
  * Every page of the panel, in one file of its own. App loads it only after an
@@ -15,7 +18,9 @@ export default function OwnerPanel() {
   return (
     <Routes>
       <Route element={<OwnerLayout />}>
-        <Route index element={<AgendaPage />} />
+        <Route index element={<OwnerHomePage />} />
+        <Route path="agenda" element={<AgendaPage />} />
+        <Route path="clientes" element={<CustomersPage />} />
         <Route path="servicos" element={<ServicesPage />} />
         <Route path="equipe" element={<TeamPage />} />
         <Route path="horarios" element={<HoursPage />} />

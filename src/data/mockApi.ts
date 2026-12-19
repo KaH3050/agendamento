@@ -1,4 +1,9 @@
-import { normalizeCustomer, validateCustomer } from '../booking/customer'
+import {
+  normalizeContact,
+  normalizeCustomer,
+  validateContact,
+  validateCustomer,
+} from '../booking/customer'
 import { normalizeNote, validateNote } from '../booking/note'
 import { isValidBookingRules, type BookingRules } from '../scheduling/bookingRules'
 import { getTeamSlots, pickProfessional } from '../scheduling/team'
@@ -16,7 +21,9 @@ import {
   normalizeProfessionalInput,
   validateProfessionalInput,
 } from './professionalInput'
+import { groupCustomers } from './groupCustomers'
 import { validateServiceInput } from './serviceInput'
+import { isValidGoal } from './goalInput'
 import {
   EmailTakenError,
   LastProfessionalError,
@@ -32,6 +39,7 @@ import {
   type BlockedDate,
   type Business,
   type CustomerBooking,
+  type Goal,
   type OwnerBooking,
   type Professional,
   type ProfessionalInput,
@@ -68,6 +76,7 @@ interface BusinessRecord {
   workingHours: WorkingHours[]
   blockedDates: BlockedDate[]
   rules: BookingRules
+  goal: Goal | null
 }
 
 /**
@@ -84,6 +93,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     workingHours: seed.workingHours.map((h) => ({ ...h })),
     blockedDates: seed.blockedDates.map((b) => ({ ...b })),
     rules: { ...seed.rules },
+    goal: seed.goal,
   }))
   const services: Service[] = DEMO_SEEDS.flatMap((seed) =>
     seed.services.map((s) => ({ ...s })),
@@ -139,6 +149,11 @@ export function createMockApi(options: MockApiOptions = {}): Api {
     return services.find((s) => s.id === booking.serviceId)!
   }
 
+  /** The price agreed when it was booked, as the database keeps it. */
+  function priceOf(booking: StoredBooking): number {
+    return booking.priceCents ?? serviceOf(booking).priceCents
+  }
+
   function professionalOf(booking: StoredBooking): Professional {
     return professionals.find((p) => p.id === booking.professionalId)!
   }
@@ -159,10 +174,27 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       service: {
         name: service.name,
         durationMin: service.durationMin,
-        priceCents: service.priceCents,
+        priceCents: priceOf(booking),
       },
       professional: { name: professionalOf(booking).name },
       business: { ...recordOf(booking.businessId)!.business },
+    }
+  }
+
+  function toOwnerBooking(booking: StoredBooking): OwnerBooking {
+    const service = serviceOf(booking)
+    const professional = professionalOf(booking)
+    return {
+      id: booking.id,
+      status: booking.status,
+      attendance: booking.attendance ?? null,
+      start: booking.start,
+      end: booking.end,
+      customer: { ...booking.customer },
+      priceCents: priceOf(booking),
+      service: { id: service.id, name: service.name, durationMin: service.durationMin },
+      professional: { id: professional.id, name: professional.name },
+      note: booking.note,
     }
   }
 
@@ -364,6 +396,7 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         customer: normalizeCustomer(customer),
         note: normalizeNote(note),
         status: 'confirmed',
+        priceCents: service.priceCents,
         cancelToken,
         // Signed in as a customer: the booking shows up under "Minha conta".
         accountId: session?.role === 'customer' ? session.userId : undefined,
@@ -508,25 +541,67 @@ export function createMockApi(options: MockApiOptions = {}): Api {
       return bookings
         .filter((b) => b.businessId === business.id && b.start < to && b.end > from)
         .sort((a, b) => a.start.getTime() - b.start.getTime())
-        .map((b): OwnerBooking => {
-          const service = serviceOf(b)
-          const professional = professionalOf(b)
-          return {
-            id: b.id,
-            status: b.status,
-            start: b.start,
-            end: b.end,
-            customer: { ...b.customer },
-            service: {
-              id: service.id,
-              name: service.name,
-              durationMin: service.durationMin,
-              priceCents: service.priceCents,
-            },
-            professional: { id: professional.id, name: professional.name },
-            note: b.note,
-          }
-        })
+        .map(toOwnerBooking)
+    },
+
+    async createOwnerBooking({ serviceId, professionalId, start, customer }) {
+      await wait()
+      const record = requireOwner()
+      const { id: businessId } = record.business
+      const service = services.find(
+        (s) => s.id === serviceId && s.businessId === businessId && s.active,
+      )
+      if (
+        !service ||
+        !activeProfessionals(businessId).some((p) => p.id === professionalId) ||
+        Object.keys(validateContact(customer)).length > 0
+      ) {
+        throw new ValidationError('Invalid booking')
+      }
+      const slot = freeSlotAt(record, service, start, [professionalId], { byOwner: true })
+      const id = crypto.randomUUID()
+      bookings.push({
+        id,
+        businessId,
+        serviceId,
+        professionalId,
+        start: slot.start,
+        end: slot.end,
+        customer: normalizeContact(customer),
+        status: 'confirmed',
+        priceCents: service.priceCents,
+        cancelToken: crypto.randomUUID(),
+      })
+      return id
+    },
+
+    async setAttendance(id, attendance) {
+      await wait()
+      const booking = findOwnBooking(requireOwner(), id)
+      if (booking.status !== 'confirmed' || booking.start.getTime() > Date.now()) {
+        throw new ValidationError('Attendance is for bookings that have started')
+      }
+      booking.attendance = attendance
+    },
+
+    async listCustomers() {
+      await wait()
+      const { business } = requireOwner()
+      const own = bookings.filter((b) => b.businessId === business.id)
+      return groupCustomers(own.map(toOwnerBooking), new Date())
+    },
+
+    async getGoal() {
+      await wait()
+      const { goal } = requireOwner()
+      return goal && { ...goal }
+    },
+
+    async saveGoal(goal) {
+      await wait()
+      const record = requireOwner()
+      if (goal && !isValidGoal(goal)) throw new ValidationError('Invalid goal')
+      record.goal = goal && { ...goal }
     },
 
     async cancelBookingById(id) {

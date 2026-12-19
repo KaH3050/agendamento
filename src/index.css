@@ -481,32 +481,7 @@ button:disabled {
   }
 }
 
-/* ---------- Owner panel ---------- */
-.owner {
-  display: grid;
-  gap: 2rem;
-}
-
-.owner__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
-}
-
-.owner__business {
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.owner__links {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-}
-
+/* ---------- Owner panel (its frame and "Início" are in owner/owner.css) ---------- */
 .link-button {
   padding: 0;
   border: 0;
@@ -515,28 +490,6 @@ button:disabled {
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;
-}
-
-/* Tabs drawn as the index tabs of a paper agenda. */
-.owner__nav {
-  display: flex;
-  gap: 0.25rem;
-  border-bottom: 1px solid var(--rule-strong);
-  overflow-x: auto;
-}
-
-.owner__nav a {
-  padding: 0.625rem 1rem;
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
-  color: var(--muted);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.owner__nav a[aria-current='page'] {
-  background: var(--text);
-  color: var(--on-accent);
 }
 
 .owner-page,

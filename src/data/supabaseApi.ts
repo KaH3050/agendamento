@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
-import { normalizeCustomer, validateCustomer } from '../booking/customer'
+import { normalizeCustomer, validateContact, validateCustomer } from '../booking/customer'
 import { isValidBookingRules } from '../scheduling/bookingRules'
 import { isDateString } from '../scheduling/time'
 import type { WorkingHours } from '../scheduling/types'
@@ -8,6 +8,7 @@ import {
   normalizeProfessionalInput,
   validateProfessionalInput,
 } from './professionalInput'
+import { isValidGoal } from './goalInput'
 import { validateServiceInput } from './serviceInput'
 import {
   EmailNotConfirmedError,
@@ -26,6 +27,7 @@ import {
   type BookingDetails,
   type Business,
   type CustomerBooking,
+  type Goal,
   type OwnerBooking,
   type Professional,
   type ProfessionalInput,
@@ -75,6 +77,36 @@ interface ProfessionalRow {
   photo_url: string | null
   portrait_url: string | null
   active: boolean
+}
+
+/** The most rows one request to Supabase can answer with. */
+const PAGE_SIZE = 1000
+
+interface OwnerBookingRow {
+  id: string
+  status: OwnerBooking['status']
+  attendance: OwnerBooking['attendance']
+  start_at: string
+  end_at: string
+  price_cents: number
+  customer_name: string
+  customer_phone: string
+  customer_email: string | null
+  service: { id: string; name: string; duration_min: number }
+  professional: { id: string; name: string }
+  booking_notes: { note: string } | { note: string }[] | null
+}
+
+interface OwnerCustomerRow {
+  phone: string
+  name: string
+  email: string | null
+  visits: number
+  missed: number
+  spent_cents: number
+  last_visit: string | null
+  next_visit: string | null
+  favorite_service: string | null
 }
 
 /** Dates travel as text in JSON; the app works with Date objects. */
@@ -547,31 +579,34 @@ export function createSupabaseApi({ url, key }: SupabaseApiOptions): Api {
 
     async listBookings(from, to) {
       const id = await myBusinessId()
-      const rows = check(
-        await supabase
-          .from('bookings')
-          .select(
-            `id, status, start_at, end_at, customer_name, customer_phone, customer_email,
-             service:services (id, name, duration_min, price_cents),
-             professional:professionals (id, name),
-             booking_notes (note)`,
-          )
-          .eq('business_id', id)
-          .lt('start_at', to.toISOString())
-          .gt('end_at', from.toISOString())
-          .order('start_at'),
-      ) as unknown as {
-        id: string
-        status: OwnerBooking['status']
-        start_at: string
-        end_at: string
-        customer_name: string
-        customer_phone: string
-        customer_email: string
-        service: { id: string; name: string; duration_min: number; price_cents: number }
-        professional: { id: string; name: string }
-        booking_notes: { note: string } | { note: string }[] | null
-      }[]
+      const page = async (first: number) =>
+        check(
+          await supabase
+            .from('bookings')
+            .select(
+              `id, status, attendance, start_at, end_at, price_cents,
+               customer_name, customer_phone, customer_email,
+               service:services (id, name, duration_min),
+               professional:professionals (id, name),
+               booking_notes (note)`,
+            )
+            .eq('business_id', id)
+            .lt('start_at', to.toISOString())
+            .gt('end_at', from.toISOString())
+            // The id breaks ties, so no row is skipped or repeated between pages.
+            .order('start_at')
+            .order('id')
+            .range(first, first + PAGE_SIZE - 1),
+        ) as unknown as OwnerBookingRow[]
+
+      // The API never answers with more than PAGE_SIZE rows, and says nothing
+      // when it cuts the list. Two busy months can pass that, so keep asking.
+      const rows = await page(0)
+      for (let got = rows.length; got === PAGE_SIZE;) {
+        const next = await page(rows.length)
+        rows.push(...next)
+        got = next.length
+      }
       return rows.map((row): OwnerBooking => {
         // A one-to-one relation comes back as an object; be ready for a list too.
         const notes = row.booking_notes
@@ -579,18 +614,19 @@ export function createSupabaseApi({ url, key }: SupabaseApiOptions): Api {
         return {
           id: row.id,
           status: row.status,
+          attendance: row.attendance,
           start: new Date(row.start_at),
           end: new Date(row.end_at),
           customer: {
             name: row.customer_name,
             phone: row.customer_phone,
-            email: row.customer_email,
+            email: optional(row.customer_email),
           },
+          priceCents: row.price_cents,
           service: {
             id: row.service.id,
             name: row.service.name,
             durationMin: row.service.duration_min,
-            priceCents: row.service.price_cents,
           },
           professional: { id: row.professional.id, name: row.professional.name },
           ...(note && { note }),
@@ -608,6 +644,70 @@ export function createSupabaseApi({ url, key }: SupabaseApiOptions): Api {
           p_id: id,
           p_start: start.toISOString(),
         }),
+      )
+    },
+
+    async createOwnerBooking({ serviceId, professionalId, start, customer }) {
+      if (Object.keys(validateContact(customer)).length > 0) {
+        throw new ValidationError('Invalid customer details')
+      }
+      return check(
+        await supabase.rpc('owner_create_booking', {
+          p_service_id: serviceId,
+          p_professional_id: professionalId,
+          p_start: start.toISOString(),
+          p_name: customer.name,
+          p_phone: customer.phone,
+          p_email: customer.email ?? null,
+        }),
+      ) as string
+    },
+
+    async setAttendance(id, attendance) {
+      check(
+        await supabase.rpc('owner_set_attendance', {
+          p_id: id,
+          p_attendance: attendance,
+        }),
+      )
+    },
+
+    async listCustomers() {
+      const rows = check(await supabase.rpc('owner_customers')) as OwnerCustomerRow[]
+      return rows.map((row) => ({
+        phone: row.phone,
+        name: row.name,
+        email: optional(row.email),
+        visits: row.visits,
+        missed: row.missed,
+        spentCents: row.spent_cents,
+        lastVisit: row.last_visit ? new Date(row.last_visit) : undefined,
+        nextVisit: row.next_visit ? new Date(row.next_visit) : undefined,
+        favoriteService: optional(row.favorite_service),
+      }))
+    },
+
+    async getGoal() {
+      return check(
+        await supabase
+          .from('business_goals')
+          .select('kind, target')
+          .eq('business_id', await myBusinessId())
+          .maybeSingle(),
+      ) as Goal | null
+    },
+
+    async saveGoal(goal) {
+      const id = await myBusinessId()
+      if (goal === null) {
+        check(await supabase.from('business_goals').delete().eq('business_id', id))
+        return
+      }
+      if (!isValidGoal(goal)) throw new ValidationError('Invalid goal')
+      check(
+        await supabase
+          .from('business_goals')
+          .upsert({ business_id: id, kind: goal.kind, target: goal.target }),
       )
     },
 

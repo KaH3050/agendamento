@@ -1,23 +1,9 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Business, Schedule } from '../data/types'
 import { useNow } from '../lib/useNow'
 import { useSiteBrand } from '../siteBrand'
+import { useBusinessTheme } from '../useBusinessTheme'
 import { BusinessHeader } from './BusinessHeader'
-
-/**
- * Gives the whole page the business's own look while it is open. The theme
- * goes on <html> so the page background and the top bar change too.
- */
-function useBusinessTheme(theme: Business['theme']) {
-  useEffect(() => {
-    if (!theme) return
-    const root = document.documentElement
-    root.dataset.theme = theme
-    return () => {
-      delete root.dataset.theme
-    }
-  }, [theme])
-}
 
 interface VenuePageProps {
   business: Business

@@ -60,7 +60,10 @@ describe('the whole database', () => {
         'get_schedule',
         'my_bookings',
         'owner_cancel_booking',
+        'owner_create_booking',
+        'owner_customers',
         'owner_reschedule_booking',
+        'owner_set_attendance',
         'save_working_hours',
       ],
     ],
@@ -96,7 +99,7 @@ describe('a visitor without an account', () => {
     })
   })
 
-  it.each(['bookings', 'booking_notes', 'profiles', 'blocked_dates'])(
+  it.each(['bookings', 'booking_notes', 'profiles', 'blocked_dates', 'business_goals'])(
     'cannot read %s',
     (table) => refused('anon', `select * from public.${table}`, DENIED),
   )
@@ -279,6 +282,138 @@ describe('an owner', () => {
       'professional_has_bookings',
     ],
   ])('cannot %s', (_what, sql, error) => refused('barberOwner', sql, error))
+})
+
+/** The owner books for someone on the phone, at an hour of the day five days ahead. */
+const bookForCustomer = (
+  time: string,
+  { professional = ID.joao as string, email = 'null' } = {},
+) => `
+  select public.owner_create_booking('${ID.haircut}', '${professional}',
+    (current_date + 5 + time '${time}') at time zone 'America/Sao_Paulo',
+    '  Dora   Reis ', '+55 (11) 91234-5678', ${email}) as id`
+
+/** Makes Ana's booking one that has already happened. */
+const ANA_WAS_HERE = `
+  update public.bookings
+  set start_at = start_at - interval '10 days', end_at = end_at - interval '10 days',
+    busy_until = busy_until - interval '10 days'
+  where id = '${ID.anaAtBarber}'`
+
+describe("the owner's dashboard", () => {
+  it('books for a customer without an e-mail, at the price of the day', async () => {
+    await as('barberOwner', async ({ rows }) => {
+      const [{ id }] = await rows<{ id: string }>(bookForCustomer('14:00'))
+      await rows('update public.services set price_cents = 9900')
+      expect(
+        await rows(
+          `select customer_name, customer_phone, customer_email, price_cents
+           from public.bookings where id = $1`,
+          [id],
+        ),
+      ).toEqual([
+        {
+          customer_name: 'Dora Reis',
+          customer_phone: '11912345678',
+          customer_email: null,
+          price_cents: 4000,
+        },
+      ])
+    })
+  })
+
+  it.each([
+    ['a time that is taken', 'barberOwner', bookForCustomer('10:00'), 'slot_unavailable'],
+    [
+      'a time when it is closed',
+      'barberOwner',
+      bookForCustomer('21:00'),
+      'slot_unavailable',
+    ],
+    [
+      'a broken e-mail',
+      'barberOwner',
+      bookForCustomer('14:00', { email: `'sem-arroba'` }),
+      'invalid_input',
+    ],
+    [
+      "someone else's professional",
+      'barberOwner',
+      bookForCustomer('14:00', { professional: ID.dentist }),
+      'invalid_input',
+    ],
+    [
+      "another business's service",
+      'clinicOwner',
+      bookForCustomer('14:00'),
+      'invalid_input',
+    ],
+    ['a customer doing it', 'ana', bookForCustomer('14:00'), 'not_allowed'],
+  ] as const)('refuses a booking with %s', (_what, person, sql, error) =>
+    refused(person, sql, error),
+  )
+
+  it('records who came, and forgets it again', async () => {
+    await as('barberOwner', async ({ rows, asServer }) => {
+      await asServer()
+      await rows(ANA_WAS_HERE)
+      await rows('set local role authenticated')
+      const mark = async (value: string) => {
+        await rows(`select public.owner_set_attendance('${ID.anaAtBarber}', ${value})`)
+        return rows('select attendance from public.bookings')
+      }
+      expect(await mark(`'attended'`)).toEqual([{ attendance: 'attended' }])
+      expect(await mark(`'missed'`)).toEqual([{ attendance: 'missed' }])
+      expect(await mark('null')).toEqual([{ attendance: null }])
+    })
+  })
+
+  it.each([
+    ['before the time', 'barberOwner', ID.anaAtBarber, 'invalid_input'],
+    ['of another business', 'barberOwner', ID.brunoAtClinic, 'not_found'],
+    ['as the customer', 'ana', ID.anaAtBarber, 'not_found'],
+  ] as const)('refuses attendance %s', (_what, person, id, error) =>
+    refused(person, `select public.owner_set_attendance('${id}', 'attended')`, error),
+  )
+
+  it('lists only their own customers, one line per phone', async () => {
+    await as('barberOwner', async ({ rows }) => {
+      await rows(bookForCustomer('14:00'))
+      await rows(bookForCustomer('15:00', { email: `'dora@exemplo.com'` }))
+      const customers = await rows<{ name: string; email: string | null }>(
+        'select * from public.owner_customers()',
+      )
+      expect(customers.map((c) => [c.name, c.email])).toEqual([
+        ['Dora Reis', 'dora@exemplo.com'],
+        ['Ana', 'ana@exemplo.com'],
+      ])
+    })
+    await as('ana', async ({ rows }) => {
+      expect(await rows('select * from public.owner_customers()')).toEqual([])
+    })
+  })
+
+  it('keeps the goal private to the business', async () => {
+    await as('barberOwner', async ({ rows, asServer }) => {
+      await rows(
+        `insert into public.business_goals values ('${ID.barber}', 'revenue', 500000)`,
+      )
+      expect(await rows('select kind, target from public.business_goals')).toEqual([
+        { kind: 'revenue', target: 500000 },
+      ])
+      await asServer()
+      await rows(`select set_config('request.jwt.claims', $1, true)`, [
+        JSON.stringify({ sub: ID.clinicOwner, role: 'authenticated' }),
+      ])
+      await rows('set local role authenticated')
+      expect(await rows('select * from public.business_goals')).toEqual([])
+    })
+    await refused(
+      'clinicOwner',
+      `insert into public.business_goals values ('${ID.barber}', 'visits', 1)`,
+      BLOCKED_BY_RLS,
+    )
+  })
 })
 
 describe('a customer', () => {

@@ -80,14 +80,14 @@ const FIXTURES = `
  * the project's own migrations applied in order. No Docker, no network, and
  * nothing here can touch the real project.
  */
-export async function createDatabase(): Promise<PGlite> {
+export async function createDatabase(data: string = FIXTURES): Promise<PGlite> {
   const db = await PGlite.create({ extensions: { btree_gist } })
   await db.exec(read('./supabase-stub.sql'))
   const folder = new URL('../migrations/', import.meta.url)
   for (const file of readdirSync(folder).sort()) {
     await db.exec(read(`../migrations/${file}`))
   }
-  await db.exec(FIXTURES)
+  await db.exec(data)
   return db
 }
 

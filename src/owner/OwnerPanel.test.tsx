@@ -75,7 +75,7 @@ describe('owner panel: access', () => {
 
 describe('owner panel: agenda', () => {
   it("shows a day's bookings with the customer's contact details", async () => {
-    renderApp({ path: '/painel?dia=2026-12-15', bookings, signedInAs: 'owner' })
+    renderApp({ path: '/painel/agenda?dia=2026-12-15', bookings, signedInAs: 'owner' })
 
     expect(
       await screen.findByRole('heading', { name: 'terça-feira, 15 de dezembro' }),
@@ -92,7 +92,7 @@ describe('owner panel: agenda', () => {
   })
 
   it('opens on today and moves between days and weeks', async () => {
-    const { user } = renderApp({ path: '/painel', bookings, signedInAs: 'owner' })
+    const { user } = renderApp({ path: '/painel/agenda', bookings, signedInAs: 'owner' })
 
     expect(
       await screen.findByRole('heading', { name: 'segunda-feira, 14 de dezembro' }),
@@ -125,7 +125,7 @@ describe('owner panel: agenda', () => {
 
   it('cancels a booking after confirming', async () => {
     const { user } = renderApp({
-      path: '/painel?dia=2026-12-15',
+      path: '/painel/agenda?dia=2026-12-15',
       bookings,
       signedInAs: 'owner',
     })
@@ -151,7 +151,7 @@ describe('owner panel: agenda', () => {
       customer: { name: 'Carla Dias', phone: '11955554444', email: 'carla@exemplo.com' },
     })
     const { user } = renderApp({
-      path: '/painel?dia=2026-12-15',
+      path: '/painel/agenda?dia=2026-12-15',
       bookings: [...bookings, carla],
       signedInAs: 'owner',
     })
@@ -224,7 +224,7 @@ describe('owner panel: services', () => {
 describe('owner panel: team', () => {
   it('shows who attends each booking and filters the agenda by person', async () => {
     const { user } = renderApp({
-      path: '/painel?dia=2026-12-15',
+      path: '/painel/agenda?dia=2026-12-15',
       bookings,
       signedInAs: 'owner',
     })
