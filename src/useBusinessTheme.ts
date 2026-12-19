@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import type { Business } from './data/types'
 
 /**
@@ -6,7 +6,9 @@ import type { Business } from './data/types'
  * goes on <html> so the page background and the top bar change too.
  */
 export function useBusinessTheme(theme: Business['theme']) {
-  useEffect(() => {
+  // Before the browser paints: with useEffect the page could show a first frame
+  // in the default colors.
+  useLayoutEffect(() => {
     if (!theme) return
     const root = document.documentElement
     root.dataset.theme = theme
