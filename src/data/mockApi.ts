@@ -274,6 +274,11 @@ export function createMockApi(options: MockApiOptions = {}): Api {
         .map((s) => ({ ...s }))
     },
 
+    async listAllActiveServices() {
+      await wait()
+      return services.filter((s) => s.active).map((s) => ({ ...s }))
+    },
+
     async listActiveProfessionals(businessId) {
       await wait()
       // Everything but the business id and the active flag, which are the owner's business.

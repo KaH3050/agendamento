@@ -296,6 +296,17 @@ export function createSupabaseApi({ url, key }: SupabaseApiOptions): Api {
       return (rows as ServiceRow[]).map(toService)
     },
 
+    async listAllActiveServices() {
+      const rows = check(
+        await supabase
+          .from('services')
+          .select(SERVICE_COLUMNS)
+          .eq('active', true)
+          .order('sort_order'),
+      )
+      return (rows as ServiceRow[]).map(toService)
+    },
+
     async listActiveProfessionals(businessId) {
       const rows = check(
         await supabase

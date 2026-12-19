@@ -282,3 +282,278 @@
     scale: 1.05;
   }
 }
+
+/* ---------- Search ---------- */
+.finder {
+  display: grid;
+  gap: 1rem;
+}
+
+.finder__field {
+  position: relative;
+}
+
+.finder__field svg {
+  position: absolute;
+  top: 50%;
+  left: 1.25rem;
+  width: 1.375rem;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.finder__field input {
+  width: 100%;
+  min-height: 3.75rem;
+  padding: 0 1.25rem 0 3.5rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.125rem;
+  transition: border-color 0.2s;
+}
+
+.finder__field input:focus-visible {
+  border-color: var(--ink);
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
+
+/* Room for the whole hint on a phone. 1rem keeps iPhones from zooming in. */
+@media (max-width: 40rem) {
+  .finder__field svg {
+    left: 1rem;
+  }
+
+  .finder__field input {
+    min-height: 3.25rem;
+    padding: 0 0.75rem 0 2.875rem;
+    font-size: 1rem;
+  }
+}
+
+/* One line that slides sideways when there are more than fit. */
+.finder__categories {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0 -1.25rem;
+  padding: 0.25rem 1.25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.finder__categories button {
+  flex: none;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s,
+    border-color 0.2s,
+    scale 0.2s var(--ease-out);
+}
+
+.finder__categories button:active {
+  scale: 0.95;
+}
+
+@media (hover: hover) {
+  .finder__categories button:hover {
+    border-color: var(--ink);
+  }
+}
+
+.finder__categories button[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--desk);
+}
+
+.finder__count {
+  min-height: 1.5rem;
+  margin: 0.75rem 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.finder__empty {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.25rem;
+  min-height: 21rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* The service that was searched for, with its price. */
+.door__service {
+  margin-bottom: 0.25rem;
+  font-weight: 700;
+}
+
+/* ---------- For businesses: edge to edge, with a drawing of the agenda ---------- */
+.pitch {
+  display: grid;
+  gap: 2.5rem;
+  margin: 5rem calc(50% - 50vw) 0;
+  padding: 3.5rem max(1.25rem, calc(50vw - 34rem + 1.25rem));
+  background: var(--paper);
+}
+
+.pitch__text {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 1.25rem;
+}
+
+.pitch__text h2 {
+  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.pitch__text p {
+  max-width: 44ch;
+  color: var(--muted);
+  font-size: 1.0625rem;
+}
+
+.pitch__text ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0 0 1.125rem;
+}
+
+.pitch__text li::marker {
+  color: var(--orange);
+}
+
+.pitch__text .primary-button {
+  display: inline-flex;
+  align-items: center;
+  width: auto;
+  text-decoration: none;
+}
+
+.pitch__agenda {
+  --row: 3.25rem;
+  display: grid;
+  grid-template-columns: 3rem 1fr 1fr;
+  gap: 0 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-panel);
+  background: var(--desk);
+  font-size: 0.8125rem;
+}
+
+.pitch__hours {
+  display: grid;
+  grid-auto-rows: calc(var(--row) * 2);
+  padding-top: 2.75rem;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.pitch__column p {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  font-weight: 600;
+}
+
+.pitch__column img {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* A line for each hour, behind the bookings. */
+.pitch__slots {
+  display: grid;
+  grid-template-rows: repeat(6, var(--row));
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--rule) 0 1px,
+    transparent 1px calc(var(--row) * 2)
+  );
+}
+
+.pitch__booking {
+  display: grid;
+  align-content: start;
+  margin: 2px 0;
+  padding: 0.3125rem 0.5rem;
+  border-left: 3px solid var(--ink);
+  border-radius: 0.25rem;
+  background: #0b2a3c;
+  line-height: 1.35;
+  overflow: hidden;
+}
+
+.pitch__column:last-child .pitch__booking {
+  border-color: var(--orange);
+  background: #33201b;
+}
+
+.pitch__booking b,
+.pitch__booking span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.pitch__booking span {
+  color: var(--muted);
+}
+
+/* Scrolling to it fills the morning, one booking at a time. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .pitch__agenda {
+      view-timeline: --agenda;
+    }
+
+    .pitch__booking {
+      animation: booking-arrives linear both;
+      animation-timeline: --agenda;
+      animation-range: entry calc(15% + var(--i) * 9%) entry calc(35% + var(--i) * 9%);
+    }
+  }
+}
+
+@keyframes booking-arrives {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (min-width: 60rem) {
+  .pitch {
+    grid-template-columns: 1fr 1.1fr;
+    gap: 4rem;
+  }
+}

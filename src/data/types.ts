@@ -165,6 +165,8 @@ export interface BookingApi {
   listBusinesses(): Promise<Business[]>
   getBusinessBySlug(slug: string): Promise<Business | null>
   listActiveServices(businessId: string): Promise<Service[]>
+  /** The active services of every business, for the search on the home page. */
+  listAllActiveServices(): Promise<Service[]>
   /** The people customers can choose from, in the order the owner listed them. */
   listActiveProfessionals(businessId: string): Promise<PublicProfessional[]>
   getSchedule(businessId: string): Promise<Schedule>

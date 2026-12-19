@@ -110,7 +110,10 @@ function BookingFlow({
   const lastBookableDate = addDays(today, BOOKING_WINDOW_DAYS)
 
   // Only the choices are state. Everything else is calculated from them on each render.
-  const [serviceId, setServiceId] = useState<string | null>(null)
+  // A search on the home page brings the service already chosen (?servico=…).
+  const [serviceId, setServiceId] = useState(() =>
+    new URLSearchParams(location.search).get('servico'),
+  )
   // null is "no preference": the default, and the one with the most free times.
   const [professionalId, setProfessionalId] = useState<string | null>(null)
   const [date, setDate] = useState<DateString | null>(null)
