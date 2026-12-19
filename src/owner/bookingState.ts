@@ -17,6 +17,16 @@ export function bookingState(
   return booking.end > now ? 'inProgress' : 'toConfirm'
 }
 
+export type Tone = 'ok' | 'warn' | 'move' | 'danger'
+
+/** The colour of each state. One without a tone keeps the business's own colours. */
+export const STATE_TONE: Partial<Record<BookingState, Tone>> = {
+  toConfirm: 'warn',
+  attended: 'ok',
+  missed: 'danger',
+  cancelled: 'danger',
+}
+
 export const STATE_LABEL: Record<BookingState, string> = {
   upcoming: 'Marcado',
   inProgress: 'Atendendo agora',

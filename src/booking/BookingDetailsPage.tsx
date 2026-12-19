@@ -189,6 +189,7 @@ export function BookingDetailsPage() {
             <button
               type="button"
               className="secondary-button"
+              data-tone="danger"
               onClick={() => setIsConfirmingCancel(true)}
             >
               Cancelar agendamento

@@ -20,7 +20,11 @@ export function ToConfirm({ bookings, timeZone, now, onChanged }: ToConfirmProps
     <section className="panel" aria-labelledby="to-confirm-title">
       <div className="panel__head">
         <h2 id="to-confirm-title">A confirmar</h2>
-        {bookings.length > 0 && <p className="panel__aside">{bookings.length}</p>}
+        {bookings.length > 0 && (
+          <p className="tag" data-tone="warn">
+            {bookings.length}
+          </p>
+        )}
       </div>
       {bookings.length === 0 ? (
         <p className="empty">

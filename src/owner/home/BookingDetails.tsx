@@ -3,7 +3,7 @@ import { formatPhone, formatPrice } from '../../lib/format'
 import { whatsAppLink } from '../../lib/whatsApp'
 import { formatTimeIn } from '../../scheduling/time'
 import { BookingActions } from '../BookingActions'
-import { bookingState, STATE_LABEL } from '../bookingState'
+import { bookingState, STATE_LABEL, STATE_TONE } from '../bookingState'
 
 interface BookingDetailsProps {
   booking: OwnerBooking
@@ -20,7 +20,7 @@ export function BookingDetails(props: BookingDetailsProps) {
     <div className="booking-details">
       <div className="booking-details__facts">
         <p>
-          <span className="tag" data-state={state}>
+          <span className="tag" data-state={state} data-tone={STATE_TONE[state]}>
             {STATE_LABEL[state]}
           </span>{' '}
           {formatTimeIn(booking.start, timeZone)} às {formatTimeIn(booking.end, timeZone)}

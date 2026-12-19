@@ -41,121 +41,155 @@ export function DayLine({ line, timeZone, now, selection, onSelect }: DayLinePro
   }, [startAt])
 
   return (
-    <div className="day-line" ref={scroller}>
-      <div
-        className="day-line__grid"
-        style={{ '--hours': line.hourCount, '--rows': line.rows.length } as CSSProperties}
-      >
-        <div className="day-line__ruler" aria-hidden="true">
-          {line.hours.map(({ minute, at }) => (
-            <span
-              key={minute}
-              // The clock takes the place of the hour it would cover.
-              hidden={
-                line.now !== null && Math.abs(line.now - at) * line.hourCount < 0.45
-              }
-              style={{ '--at': at } as CSSProperties}
+    <>
+      <div className="day-line" ref={scroller}>
+        <div
+          className="day-line__grid"
+          style={
+            { '--hours': line.hourCount, '--rows': line.rows.length } as CSSProperties
+          }
+        >
+          <div className="day-line__ruler" aria-hidden="true">
+            {line.hours.map(({ minute, at }) => (
+              <span
+                key={minute}
+                // The clock takes the place of the hour it would cover.
+                hidden={
+                  line.now !== null && Math.abs(line.now - at) * line.hourCount < 0.45
+                }
+                style={{ '--at': at } as CSSProperties}
+              >
+                {formatMinutes(minute)}
+              </span>
+            ))}
+            {line.now !== null && (
+              <span
+                className="day-line__clock"
+                style={{ '--at': line.now } as CSSProperties}
+              >
+                {formatTimeIn(now, timeZone)}
+              </span>
+            )}
+          </div>
+
+          {line.rows.map(({ professional, bookings, free }) => (
+            <section
+              key={professional.id}
+              className="day-line__row"
+              aria-label={professional.name}
             >
-              {formatMinutes(minute)}
-            </span>
+              <header className="day-line__person">
+                <Avatar person={professional} size="small" />
+                <h3>{professional.name}</h3>
+                <p>
+                  {pluralize(bookings.length, 'marcado', 'marcados')}
+                  {free.length > 0 && `, ${pluralize(free.length, 'livre', 'livres')}`}
+                </p>
+              </header>
+
+              <div className="day-line__track">
+                {line.breakTime && (
+                  <span className="day-line__break" style={place(line.breakTime)}>
+                    Intervalo
+                  </span>
+                )}
+                {free.map((cell) => {
+                  const isOpen =
+                    selection?.kind === 'free' &&
+                    selection.professionalId === professional.id &&
+                    selection.label === cell.label
+                  return (
+                    <button
+                      key={cell.label}
+                      type="button"
+                      className="day-line__free"
+                      style={place(cell)}
+                      aria-label={`Marcar às ${cell.label} com ${professional.name}`}
+                      aria-expanded={isOpen}
+                      onClick={() =>
+                        onSelect({
+                          kind: 'free',
+                          professionalId: professional.id,
+                          start: cell.start,
+                          label: cell.label,
+                        })
+                      }
+                    >
+                      <span aria-hidden="true">{cell.label}</span>
+                    </button>
+                  )
+                })}
+                {/* Before the bookings, so that it passes behind their names. */}
+                {line.now !== null && (
+                  <span
+                    className="day-line__now"
+                    style={{ '--at': line.now } as CSSProperties}
+                    aria-hidden="true"
+                  />
+                )}
+                {bookings.map(({ booking, ...stretch }) => {
+                  const state = bookingState(booking, now)
+                  const start = formatTimeIn(booking.start, timeZone)
+                  return (
+                    <button
+                      key={booking.id}
+                      type="button"
+                      className="day-line__booking"
+                      style={place(stretch)}
+                      data-state={state}
+                      title={`${start} ${booking.customer.name}, ${booking.service.name}`}
+                      aria-label={`${start}, ${booking.customer.name}, ${booking.service.name}, ${formatPrice(booking.priceCents)}, ${STATE_LABEL[state].toLowerCase()}`}
+                      aria-expanded={
+                        selection?.kind === 'booking' && selection.id === booking.id
+                      }
+                      onClick={() => onSelect({ kind: 'booking', id: booking.id })}
+                    >
+                      <StateMark state={state} />
+                      <span className="day-line__name">
+                        {/* A short block only has room for the first name. */}
+                        {booking.customer.name.split(' ')[0]}
+                        <span>
+                          {' '}
+                          {booking.customer.name.split(' ').slice(1).join(' ')}
+                        </span>
+                      </span>
+                      <span className="day-line__service">{booking.service.name}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
           ))}
-          {line.now !== null && (
-            <span
-              className="day-line__clock"
-              style={{ '--at': line.now } as CSSProperties}
-            >
-              {formatTimeIn(now, timeZone)}
-            </span>
-          )}
         </div>
-
-        {line.rows.map(({ professional, bookings, free }) => (
-          <section
-            key={professional.id}
-            className="day-line__row"
-            aria-label={professional.name}
-          >
-            <header className="day-line__person">
-              <Avatar person={professional} size="small" />
-              <h3>{professional.name}</h3>
-              <p>
-                {pluralize(bookings.length, 'marcado', 'marcados')}
-                {free.length > 0 && `, ${pluralize(free.length, 'livre', 'livres')}`}
-              </p>
-            </header>
-
-            <div className="day-line__track">
-              {line.breakTime && (
-                <span className="day-line__break" style={place(line.breakTime)}>
-                  Intervalo
-                </span>
-              )}
-              {free.map((cell) => {
-                const isOpen =
-                  selection?.kind === 'free' &&
-                  selection.professionalId === professional.id &&
-                  selection.label === cell.label
-                return (
-                  <button
-                    key={cell.label}
-                    type="button"
-                    className="day-line__free"
-                    style={place(cell)}
-                    aria-label={`Marcar às ${cell.label} com ${professional.name}`}
-                    aria-expanded={isOpen}
-                    onClick={() =>
-                      onSelect({
-                        kind: 'free',
-                        professionalId: professional.id,
-                        start: cell.start,
-                        label: cell.label,
-                      })
-                    }
-                  >
-                    <span aria-hidden="true">{cell.label}</span>
-                  </button>
-                )
-              })}
-              {/* Before the bookings, so that it passes behind their names. */}
-              {line.now !== null && (
-                <span
-                  className="day-line__now"
-                  style={{ '--at': line.now } as CSSProperties}
-                  aria-hidden="true"
-                />
-              )}
-              {bookings.map(({ booking, ...stretch }) => {
-                const state = bookingState(booking, now)
-                const start = formatTimeIn(booking.start, timeZone)
-                return (
-                  <button
-                    key={booking.id}
-                    type="button"
-                    className="day-line__booking"
-                    style={place(stretch)}
-                    data-state={state}
-                    title={`${start} ${booking.customer.name}, ${booking.service.name}`}
-                    aria-label={`${start}, ${booking.customer.name}, ${booking.service.name}, ${formatPrice(booking.priceCents)}, ${STATE_LABEL[state].toLowerCase()}`}
-                    aria-expanded={
-                      selection?.kind === 'booking' && selection.id === booking.id
-                    }
-                    onClick={() => onSelect({ kind: 'booking', id: booking.id })}
-                  >
-                    <StateMark state={state} />
-                    <span className="day-line__name">
-                      {/* A short block only has room for the first name. */}
-                      {booking.customer.name.split(' ')[0]}
-                      <span> {booking.customer.name.split(' ').slice(1).join(' ')}</span>
-                    </span>
-                    <span className="day-line__service">{booking.service.name}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </section>
-        ))}
       </div>
-    </div>
+      <DayLegend line={line} now={now} />
+    </>
+  )
+}
+
+const LEGEND_ORDER: BookingState[] = [
+  'attended',
+  'toConfirm',
+  'missed',
+  'inProgress',
+  'upcoming',
+]
+
+/** Says what the colours mean, only for the states on the line right now. */
+function DayLegend({ line, now }: { line: DayLineData; now: Date }) {
+  const shown = new Set(
+    line.rows.flatMap((row) => row.bookings.map((b) => bookingState(b.booking, now))),
+  )
+  if (shown.size === 0) return null
+  // Hidden from screen readers: each booking already says its own state.
+  return (
+    <p className="day-legend" aria-hidden="true">
+      {LEGEND_ORDER.filter((state) => shown.has(state)).map((state) => (
+        <span key={state} data-state={state}>
+          {STATE_LABEL[state]}
+        </span>
+      ))}
+    </p>
   )
 }
 

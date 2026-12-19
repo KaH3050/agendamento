@@ -173,39 +173,48 @@
   stroke-linejoin: round;
 }
 
-.attendance__button[data-answer='attended'][aria-pressed='true'] {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--on-accent);
+.attendance__button {
+  border-color: color-mix(in srgb, var(--tone) 45%, transparent);
+  color: var(--tone);
 }
 
-.attendance__button[data-answer='missed'][aria-pressed='true'] {
-  border-color: var(--danger);
-  color: var(--danger);
+/* Once answered, only the answer keeps its colour. */
+.attendance:has([aria-pressed='true']) [aria-pressed='false'] {
+  --tone: var(--muted);
+}
+
+.attendance__button[aria-pressed='true'] {
+  border-color: var(--tone);
+  background: var(--tone);
+  color: var(--on-accent);
 }
 
 @media (hover: hover) {
   .attendance__button:hover {
-    border-color: var(--ink);
+    border-color: var(--tone);
+  }
+
+  .attendance__button:not([aria-pressed='true']):hover {
+    background: color-mix(in srgb, var(--tone) 10%, transparent);
   }
 }
 
-.tag[data-state='toConfirm'] {
-  border: 1px dashed var(--muted);
+/* Both answers side by side on a phone. */
+@media (max-width: 30rem) {
+  .entry .attendance {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .entry .attendance__button {
+    padding: 0 0.625rem;
+    font-size: 0.875rem;
+  }
 }
 
 .tag[data-state='inProgress'] {
   background: var(--orange);
   color: var(--on-orange);
-}
-
-.tag[data-state='attended'] {
-  background: var(--ink);
-  color: var(--on-accent);
-}
-
-.tag[data-state='missed'] {
-  color: var(--danger);
 }
 
 /* ---------- Início ---------- */
@@ -450,19 +459,20 @@
 }
 
 .day-line__booking[data-state='toConfirm'] {
-  border: 1px dashed var(--muted);
-  background: var(--paper);
+  border: 1px dashed var(--warn);
+  background: color-mix(in srgb, var(--warn) 9%, var(--paper));
+  color: var(--warn);
 }
 
 .day-line__booking[data-state='attended'] {
   border-color: transparent;
-  background: var(--ink);
+  background: var(--ok);
   color: var(--on-accent);
 }
 
 .day-line__booking[data-state='missed'] {
   border-color: var(--danger);
-  background: var(--paper);
+  background: color-mix(in srgb, var(--danger) 9%, var(--paper));
   color: var(--danger);
 }
 
@@ -605,6 +615,49 @@
       clip-path: inset(0);
     }
   }
+}
+
+.day-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.day-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.day-legend span::before {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent);
+  border-radius: 0.1875rem;
+  background: color-mix(in srgb, var(--ink) 16%, var(--paper));
+  content: '';
+}
+
+.day-legend [data-state='attended']::before {
+  border-color: var(--ok);
+  background: var(--ok);
+}
+
+.day-legend [data-state='toConfirm']::before {
+  border: 1px dashed var(--warn);
+  background: color-mix(in srgb, var(--warn) 9%, var(--paper));
+}
+
+.day-legend [data-state='missed']::before {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 9%, var(--paper));
+}
+
+.day-legend [data-state='inProgress']::before {
+  border-color: var(--orange);
+  background: var(--orange);
 }
 
 /* ---------- What opens from the line ---------- */

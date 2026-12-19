@@ -14,6 +14,7 @@ import {
 } from '../scheduling/time'
 import type { DateString } from '../scheduling/types'
 import { BookingCard } from './BookingCard'
+import { bookingState, STATE_LABEL, STATE_TONE } from './bookingState'
 import { useDocumentTitle } from '../lib/useDocumentTitle'
 import { useOwnerBusiness } from './ownerContext'
 
@@ -165,6 +166,7 @@ export function AgendaPage() {
         <ol className="week">
           {days.map((day) => (
             <WeekDay
+              now={now}
               key={day}
               day={day}
               isToday={day === today}
@@ -217,12 +219,14 @@ function DayList({
 
 /** One column of the week: a quick overview. The day view has the details and actions. */
 function WeekDay({
+  now,
   day,
   isToday,
   bookings,
   timeZone,
   href,
 }: {
+  now: Date
   day: DateString
   isToday: boolean
   bookings: OwnerBooking[]
@@ -241,17 +245,25 @@ function WeekDay({
         <p className="week-day__empty">Livre</p>
       ) : (
         <ul className="week-day__list">
-          {bookings.map((booking) => (
-            <li key={booking.id} data-status={booking.status}>
-              <span className="week-day__time">
-                {formatTimeIn(booking.start, timeZone)}
-              </span>
-              <span className="week-day__name">{booking.customer.name}</span>
-              <span className="week-day__service">
-                {booking.status === 'cancelled' ? 'Cancelado' : booking.service.name}
-              </span>
-            </li>
-          ))}
+          {bookings.map((booking) => {
+            const state = bookingState(booking, now)
+            return (
+              <li key={booking.id} data-status={booking.status}>
+                <span className="week-day__time">
+                  {formatTimeIn(booking.start, timeZone)}
+                </span>
+                <span className="week-day__name">{booking.customer.name}</span>
+                {state !== 'cancelled' && (
+                  <span className="week-day__service">{booking.service.name}</span>
+                )}
+                {STATE_TONE[state] && (
+                  <span className="week-day__state" data-tone={STATE_TONE[state]}>
+                    {STATE_LABEL[state]}
+                  </span>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
     </li>

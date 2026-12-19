@@ -2,7 +2,7 @@ import type { OwnerBooking } from '../data/types'
 import { formatPhone, formatPrice } from '../lib/format'
 import { formatTimeIn } from '../scheduling/time'
 import { BookingActions } from './BookingActions'
-import { bookingState, STATE_LABEL } from './bookingState'
+import { bookingState, STATE_LABEL, STATE_TONE } from './bookingState'
 
 interface BookingCardProps {
   booking: OwnerBooking
@@ -28,7 +28,7 @@ export function BookingCard({ booking, timeZone, now, onChanged }: BookingCardPr
           {customer.name}
           {/* The buttons already show "Atendido" and "Faltou". */}
           {(state === 'cancelled' || state === 'toConfirm' || state === 'inProgress') && (
-            <span className="tag" data-state={state}>
+            <span className="tag" data-state={state} data-tone={STATE_TONE[state]}>
               {STATE_LABEL[state]}
             </span>
           )}

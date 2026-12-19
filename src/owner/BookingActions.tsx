@@ -67,6 +67,7 @@ export function BookingActions({
             type="button"
             className="attendance__button"
             data-answer="attended"
+            data-tone="ok"
             aria-pressed={booking.attendance === 'attended'}
             onClick={() => mark('attended')}
           >
@@ -79,6 +80,7 @@ export function BookingActions({
             type="button"
             className="attendance__button"
             data-answer="missed"
+            data-tone="danger"
             aria-pressed={booking.attendance === 'missed'}
             onClick={() => mark('missed')}
           >
@@ -95,6 +97,7 @@ export function BookingActions({
           <button
             type="button"
             className="secondary-button"
+            data-tone="move"
             onClick={() => setMode('reschedule')}
           >
             Remarcar
@@ -102,6 +105,7 @@ export function BookingActions({
           <button
             type="button"
             className="secondary-button"
+            data-tone="danger"
             onClick={() => setMode('confirmCancel')}
           >
             Cancelar

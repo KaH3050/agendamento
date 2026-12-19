@@ -162,7 +162,11 @@ function AccountBooking({
       <div className="entry__body">
         <p className="entry__customer">
           {formatLongDate(dateIn(booking.start, timeZone))}
-          {isCancelled && <span className="tag">Cancelado</span>}
+          {isCancelled && (
+            <span className="tag" data-tone="danger">
+              Cancelado
+            </span>
+          )}
         </p>
         <p className="entry__service">
           {booking.service.name} com {booking.professional.name},{' '}
@@ -178,6 +182,7 @@ function AccountBooking({
             <button
               type="button"
               className="secondary-button"
+              data-tone="danger"
               onClick={() => setIsConfirming(true)}
             >
               Cancelar
